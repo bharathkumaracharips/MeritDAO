@@ -1,0 +1,28 @@
+{
+  "name": "reputation-based-governance",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reputation-Based Governance DAO - Meritocratic, Contribution-Anchored Protocol",
+  "workspaces": [
+    "frontend",
+    "sdk"
+  ],
+  "scripts": {
+    "test": "echo 'Run workspace tests' && exit 0",
+    "lint": "echo 'Linting project' && exit 0"
+  },
+  "keywords": [
+    "dao",
+    "governance",
+    "reputation",
+    "eas",
+    "solidity",
+    "evm",
+    "rust"
+  ],
+  "author": "Google DeepMind Antigravity Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@openzeppelin/contracts": "^5.6.1"
+  }
+}

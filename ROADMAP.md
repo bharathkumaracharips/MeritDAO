@@ -1,0 +1,819 @@
+# REPUTATION-BASED GOVERNANCE: COMPLETE DEVELOPMENT ROADMAP
+
+## TECH STACK
+- **Blockchain**: EVM (Solidity)
+- **Framework**: Foundry
+- **Frontend**: Next.js + TypeScript
+- **Web3**: Wagmi + Viem
+- **Backend**: Rust + Axum
+- **Database**: PostgreSQL
+- **Storage**: IPFS
+- **Identity**: Ethereum Attestation Service (EAS)
+- **Governance**: OpenZeppelin Governor (Custom Extensions)
+- **Reputation**: Non-Transferable Reputation (ERC-5192 / Custom Soulbound)
+- **Automation**: Chainlink Automation / Custom Keepers
+- **Indexing**: Custom Rust Blockchain Indexer
+- **Testing**: Foundry + Vitest + Playwright
+- **CI/CD**: GitHub Actions
+- **Deployment**: EVM Testnet
+- **Architecture**: Contribution-Based Reputation DAO
+
+---
+
+## ROADMAP CHECKLIST
+
+### PHASE 1 — REQUIREMENTS & SYSTEM DESIGN
+- [x] Define protocol objectives
+- [x] Define governance use cases
+- [x] Define DAO membership requirements
+- [x] Define member roles and permissions
+- [x] Define contribution categories
+- [x] Define verifiable contribution requirements
+- [x] Define contribution approval workflow
+- [x] Define reputation earning mechanisms
+- [x] Define reputation scoring methodology
+- [x] Define reputation weighting rules
+- [x] Define reputation decay policy
+- [x] Define reputation revocation policy
+- [x] Define reputation delegation policy
+- [x] Define governance voting model
+- [x] Define proposal creation requirements
+- [x] Define proposal lifecycle
+- [x] Define governance quorum rules
+- [x] Define proposal execution requirements
+- [x] Define governance attack assumptions
+- [x] Define Sybil-resistance requirements
+- [x] Define member recovery requirements
+- [x] Define dispute resolution workflow
+- [x] Define protocol trust boundaries
+- [x] Define emergency response mechanisms
+- [x] Create system architecture diagrams
+- [x] Create protocol threat model
+- [x] Document protocol invariants
+
+### PHASE 2 — PROJECT INITIALIZATION
+- [ ] Create GitHub repository
+- [ ] Initialize monorepo structure
+- [ ] Initialize Foundry project
+- [ ] Configure Solidity compiler
+- [ ] Install OpenZeppelin contracts
+- [ ] Initialize Next.js application
+- [ ] Configure TypeScript
+- [ ] Install Tailwind CSS
+- [ ] Install shadcn/ui
+- [ ] Install Wagmi and Viem
+- [ ] Initialize Rust backend workspace
+- [ ] Configure Axum framework
+- [ ] Configure PostgreSQL database
+- [ ] Configure database migrations
+- [ ] Configure IPFS integration
+- [ ] Configure EAS integration
+- [ ] Configure environment variables
+- [ ] Configure secrets management
+- [ ] Configure Solidity formatting
+- [ ] Configure Rust formatting and Clippy
+- [ ] Configure frontend linting
+- [ ] Configure GitHub Actions CI/CD
+- [ ] Create project documentation structure
+
+### PHASE 3 — PROTOCOL STORAGE & INTERFACES
+- [ ] Define Member storage
+- [ ] Define MembershipStatus storage
+- [ ] Define Contribution storage
+- [ ] Define ContributionCategory storage
+- [ ] Define ContributionEvidence storage
+- [ ] Define ReputationBalance storage
+- [ ] Define ReputationCheckpoint storage
+- [ ] Define ReputationDecay storage
+- [ ] Define ReputationRevocation storage
+- [ ] Define Delegation storage
+- [ ] Define GovernanceProposal storage
+- [ ] Define VoteReceipt storage
+- [ ] Define GovernanceExecution storage
+- [ ] Define Dispute storage
+- [ ] Define Attestation storage
+- [ ] Define protocol constants
+- [ ] Define contract interfaces
+- [ ] Define custom errors
+- [ ] Define protocol events
+- [ ] Define access-control roles
+- [ ] Implement fixed-point math libraries
+- [ ] Define reputation precision rules
+- [ ] Define storage validation tests
+
+### PHASE 4 — DAO MEMBERSHIP SYSTEM
+- [ ] Implement MembershipRegistry.sol
+- [ ] Define membership eligibility criteria
+- [ ] Implement member registration
+- [ ] Implement wallet-based membership
+- [ ] Implement member identity references
+- [ ] Implement membership status tracking
+- [ ] Implement membership activation
+- [ ] Implement membership suspension
+- [ ] Implement membership revocation
+- [ ] Implement member metadata references
+- [ ] Implement member role assignment
+- [ ] Implement membership expiration if required
+- [ ] Implement membership renewal if required
+- [ ] Implement member uniqueness policy
+- [ ] Implement Sybil-resistance integration
+- [ ] Implement wallet recovery authorization
+- [ ] Implement membership migration workflow
+- [ ] Prevent unauthorized membership changes
+- [ ] Emit membership lifecycle events
+- [ ] Write membership unit tests
+
+### PHASE 5 — CONTRIBUTION REGISTRY
+- [ ] Implement ContributionRegistry.sol
+- [ ] Define contribution categories
+- [ ] Define contribution metadata structure
+- [ ] Implement contribution submission
+- [ ] Implement contribution evidence references
+- [ ] Implement IPFS evidence storage
+- [ ] Implement evidence content hashing
+- [ ] Implement contribution timestamps
+- [ ] Implement contribution ownership
+- [ ] Implement contribution status tracking
+- [ ] Implement contribution category validation
+- [ ] Implement contribution submission deadlines
+- [ ] Implement contribution uniqueness rules
+- [ ] Implement duplicate evidence detection
+- [ ] Implement contribution update restrictions
+- [ ] Implement contribution withdrawal rules
+- [ ] Implement contribution approval eligibility
+- [ ] Implement contribution rejection workflow
+- [ ] Implement contribution history tracking
+- [ ] Emit contribution lifecycle events
+- [ ] Write contribution registry tests
+
+### PHASE 6 — CONTRIBUTION VERIFICATION
+- [ ] Implement ContributionVerifier.sol
+- [ ] Define accepted evidence sources
+- [ ] Define trusted attestation issuers
+- [ ] Integrate Ethereum Attestation Service
+- [ ] Define contribution attestation schemas
+- [ ] Implement attestation verification
+- [ ] Implement attestation issuer validation
+- [ ] Implement attestation expiration validation
+- [ ] Implement attestation revocation validation
+- [ ] Implement evidence authenticity checks
+- [ ] Implement reviewer authorization
+- [ ] Implement reviewer assignment rules
+- [ ] Implement reviewer conflict-of-interest checks
+- [ ] Implement contribution approval
+- [ ] Implement contribution rejection
+- [ ] Implement contribution challenge period
+- [ ] Implement fraudulent evidence reporting
+- [ ] Implement contribution verification audit trail
+- [ ] Prevent forged attestations
+- [ ] Prevent duplicate contribution rewards
+- [ ] Test malicious reviewer scenarios
+- [ ] Test invalid attestation scenarios
+- [ ] Test revoked evidence scenarios
+
+### PHASE 7 — REPUTATION TOKEN SYSTEM
+- [ ] Implement ReputationToken.sol
+- [ ] Select ERC-5192 or custom non-transferable model
+- [ ] Define reputation units and decimals
+- [ ] Implement non-transferable reputation minting
+- [ ] Implement reputation burning
+- [ ] Disable ordinary token transfers
+- [ ] Disable token approvals
+- [ ] Disable transferFrom functionality
+- [ ] Disable token trading
+- [ ] Disable token staking
+- [ ] Implement authorized reputation issuance
+- [ ] Implement authorized reputation revocation
+- [ ] Implement reputation balance queries
+- [ ] Implement total reputation supply accounting
+- [ ] Implement historical reputation checkpoints
+- [ ] Implement governance voting power checkpoints
+- [ ] Implement reputation minting events
+- [ ] Implement reputation revocation events
+- [ ] Prevent unauthorized reputation creation
+- [ ] Prevent reputation transfer through recovery
+- [ ] Test reputation non-transferability
+- [ ] Test reputation supply conservation
+
+### PHASE 8 — REPUTATION SCORING ENGINE
+- [ ] Implement ReputationEngine.sol
+- [ ] Define contribution category weights
+- [ ] Define contribution quality multipliers
+- [ ] Define contribution impact multipliers
+- [ ] Define reputation reward formulas
+- [ ] Define maximum reward per contribution
+- [ ] Define category-specific reputation caps
+- [ ] Define member reputation caps
+- [ ] Define reputation earning frequency limits
+- [ ] Implement reputation score calculation
+- [ ] Implement contribution-based reputation issuance
+- [ ] Implement contribution quality adjustments
+- [ ] Implement contribution impact adjustments
+- [ ] Implement reputation reward validation
+- [ ] Implement deterministic score calculations
+- [ ] Implement score rounding rules
+- [ ] Implement reputation distribution events
+- [ ] Prevent reputation farming
+- [ ] Prevent circular contribution rewards
+- [ ] Prevent self-approved reputation issuance
+- [ ] Test reputation scoring boundaries
+- [ ] Test reputation inflation scenarios
+
+### PHASE 9 — REPUTATION DECAY & REVOCATION
+- [ ] Implement ReputationDecayManager.sol
+- [ ] Define reputation decay methodology
+- [ ] Define decay interval
+- [ ] Define decay rate
+- [ ] Define inactive member rules
+- [ ] Define contribution category decay rules
+- [ ] Implement lazy reputation decay calculation
+- [ ] Implement reputation decay checkpoints
+- [ ] Implement reputation expiration if required
+- [ ] Implement reputation restoration rules
+- [ ] Implement reputation revocation
+- [ ] Implement partial reputation penalties
+- [ ] Implement fraudulent contribution penalties
+- [ ] Implement reputation correction workflow
+- [ ] Implement revocation reason references
+- [ ] Implement reputation appeal integration
+- [ ] Implement decay automation
+- [ ] Prevent negative reputation balances
+- [ ] Prevent retroactive checkpoint manipulation
+- [ ] Test long inactivity scenarios
+- [ ] Test decay rounding behavior
+- [ ] Test revoked contribution scenarios
+
+### PHASE 10 — REPUTATION DELEGATION
+- [ ] Implement ReputationDelegation.sol
+- [ ] Define delegation eligibility
+- [ ] Define delegation scope
+- [ ] Define delegation authorization
+- [ ] Implement delegate assignment
+- [ ] Implement delegation revocation
+- [ ] Implement delegation expiration
+- [ ] Implement delegation checkpoints
+- [ ] Implement delegated voting power accounting
+- [ ] Implement historical delegation queries
+- [ ] Implement self-delegation rules
+- [ ] Implement redelegation restrictions
+- [ ] Prevent delegation cycles
+- [ ] Prevent double-counted voting power
+- [ ] Prevent delegated reputation transfers
+- [ ] Implement signature-based delegation if required
+- [ ] Implement signature nonce validation
+- [ ] Implement signature expiration
+- [ ] Test delegation changes during voting
+- [ ] Test delegated voting power conservation
+
+### PHASE 11 — GOVERNANCE PROPOSAL SYSTEM
+- [ ] Implement ReputationGovernor.sol
+- [ ] Extend OpenZeppelin Governor components
+- [ ] Integrate reputation voting power source
+- [ ] Define proposal types
+- [ ] Define proposal thresholds
+- [ ] Define proposal submission requirements
+- [ ] Implement proposal creation
+- [ ] Implement proposal metadata references
+- [ ] Implement IPFS proposal descriptions
+- [ ] Implement proposal validation
+- [ ] Implement proposal sponsorship if required
+- [ ] Implement proposal voting delay
+- [ ] Implement proposal voting duration
+- [ ] Implement proposal status tracking
+- [ ] Implement proposal cancellation rules
+- [ ] Implement proposal expiration rules
+- [ ] Implement proposal execution eligibility
+- [ ] Implement proposal history tracking
+- [ ] Emit proposal lifecycle events
+- [ ] Write proposal lifecycle tests
+
+### PHASE 12 — REPUTATION-WEIGHTED VOTING
+- [ ] Implement ReputationVotes.sol
+- [ ] Define voting weight formula
+- [ ] Define linear reputation voting
+- [ ] Evaluate capped reputation voting
+- [ ] Evaluate quadratic reputation voting
+- [ ] Select final voting weight model
+- [ ] Implement proposal snapshot block
+- [ ] Implement historical voting power lookup
+- [ ] Implement reputation-weighted voting
+- [ ] Implement For / Against / Abstain voting
+- [ ] Implement voting receipt storage
+- [ ] Implement vote counting
+- [ ] Implement delegated voting
+- [ ] Implement quorum calculation
+- [ ] Implement dynamic quorum if required
+- [ ] Implement proposal approval thresholds
+- [ ] Implement vote signature verification
+- [ ] Implement vote replay protection
+- [ ] Prevent double voting
+- [ ] Prevent voting power manipulation
+- [ ] Prevent post-snapshot reputation manipulation
+- [ ] Test reputation-weighted outcomes
+- [ ] Test quorum edge cases
+- [ ] Test governance capture scenarios
+
+### PHASE 13 — GOVERNANCE EXECUTION
+- [ ] Implement GovernanceTimelock.sol
+- [ ] Define proposal execution permissions
+- [ ] Define minimum execution delay
+- [ ] Define maximum execution delay
+- [ ] Implement proposal queueing
+- [ ] Implement proposal execution
+- [ ] Implement execution authorization
+- [ ] Implement proposal cancellation
+- [ ] Implement execution expiration
+- [ ] Implement execution replay protection
+- [ ] Implement governance-controlled parameters
+- [ ] Implement treasury action authorization
+- [ ] Implement membership policy changes
+- [ ] Implement reputation scoring policy changes
+- [ ] Implement emergency execution restrictions
+- [ ] Implement governance execution audit logs
+- [ ] Test unauthorized execution
+- [ ] Test malicious proposal payloads
+- [ ] Test timelock bypass attempts
+
+### PHASE 14 — DISPUTE RESOLUTION SYSTEM
+- [ ] Implement DisputeManager.sol
+- [ ] Define dispute categories
+- [ ] Define contribution challenge requirements
+- [ ] Define reputation appeal requirements
+- [ ] Define dispute submission deadlines
+- [ ] Implement dispute creation
+- [ ] Implement dispute evidence references
+- [ ] Implement reviewer selection
+- [ ] Implement independent reviewer requirements
+- [ ] Implement reviewer conflict-of-interest restrictions
+- [ ] Implement dispute voting
+- [ ] Implement dispute quorum
+- [ ] Implement dispute finalization
+- [ ] Implement dispute execution
+- [ ] Implement reputation correction after disputes
+- [ ] Implement contribution status correction
+- [ ] Implement malicious reviewer penalties
+- [ ] Implement fraudulent submission penalties
+- [ ] Implement dispute appeal limits
+- [ ] Implement dispute audit trails
+- [ ] Test dispute manipulation scenarios
+- [ ] Test governance deadlocks
+
+### PHASE 15 — IDENTITY & SYBIL RESISTANCE
+- [ ] Define identity uniqueness requirements
+- [ ] Define identity verification providers
+- [ ] Implement identity verification adapter
+- [ ] Implement identity credential validation
+- [ ] Implement identity expiration checks
+- [ ] Implement identity revocation handling
+- [ ] Implement unique identity commitments
+- [ ] Implement wallet-to-identity association
+- [ ] Implement duplicate identity detection
+- [ ] Implement identity nullifiers if required
+- [ ] Implement identity recovery authorization
+- [ ] Implement privacy-preserving identity references
+- [ ] Implement suspicious account monitoring
+- [ ] Implement coordinated contribution detection
+- [ ] Implement reputation farming detection
+- [ ] Implement fake contributor detection
+- [ ] Implement identity challenge workflow
+- [ ] Implement false-positive appeals
+- [ ] Test multi-wallet Sybil attacks
+- [ ] Test forged identity credentials
+- [ ] Test identity recovery abuse
+
+### PHASE 16 — DAO TREASURY
+- [ ] Implement DAOTreasury.sol
+- [ ] Define supported treasury assets
+- [ ] Implement treasury deposits
+- [ ] Implement treasury balance tracking
+- [ ] Implement governance-controlled withdrawals
+- [ ] Implement proposal-based fund allocation
+- [ ] Implement contributor reward budgets
+- [ ] Implement grant allocation rules
+- [ ] Implement treasury spending limits
+- [ ] Implement treasury execution timelock
+- [ ] Implement treasury transaction history
+- [ ] Implement emergency treasury restrictions
+- [ ] Prevent unauthorized fund transfers
+- [ ] Prevent duplicate proposal execution
+- [ ] Implement treasury accounting events
+- [ ] Test treasury conservation invariants
+- [ ] Test malicious governance proposals
+
+### PHASE 17 — SECURITY & EMERGENCY CONTROLS
+- [ ] Implement role-based access control
+- [ ] Implement multisig administration
+- [ ] Implement governance timelock
+- [ ] Implement granular emergency pause
+- [ ] Implement reentrancy protection
+- [ ] Implement safe ERC-20 operations
+- [ ] Implement reputation minting restrictions
+- [ ] Implement reputation revocation restrictions
+- [ ] Implement attestation issuer restrictions
+- [ ] Implement governance execution restrictions
+- [ ] Implement signature replay protection
+- [ ] Implement delegation replay protection
+- [ ] Implement checkpoint integrity validation
+- [ ] Implement member recovery protections
+- [ ] Implement governance capture safeguards
+- [ ] Implement emergency recovery procedures
+- [ ] Write access-control tests
+- [ ] Write adversarial security tests
+
+### PHASE 18 — FRONTEND UI/UX DESIGN
+- [ ] Create application design system
+- [ ] Design landing page
+- [ ] Design DAO overview dashboard
+- [ ] Design member registration page
+- [ ] Design member profile page
+- [ ] Design reputation dashboard
+- [ ] Design contribution submission page
+- [ ] Design contribution evidence interface
+- [ ] Design contribution review dashboard
+- [ ] Design contribution history page
+- [ ] Design reputation breakdown page
+- [ ] Design reputation leaderboard
+- [ ] Design reputation decay visualization
+- [ ] Design delegation interface
+- [ ] Design governance proposal listing
+- [ ] Design proposal details page
+- [ ] Design proposal creation interface
+- [ ] Design voting interface
+- [ ] Design governance results page
+- [ ] Design dispute submission page
+- [ ] Design dispute resolution dashboard
+- [ ] Design treasury dashboard
+- [ ] Design DAO analytics dashboard
+- [ ] Design responsive mobile layouts
+- [ ] Design loading and error states
+
+### PHASE 19 — FRONTEND DEVELOPMENT
+- [ ] Implement Next.js application routing
+- [ ] Implement wallet connection
+- [ ] Implement network switching
+- [ ] Implement contract ABI integration
+- [ ] Implement DAO membership registration
+- [ ] Implement identity verification flow
+- [ ] Implement member profile management
+- [ ] Implement contribution submission
+- [ ] Implement IPFS evidence upload
+- [ ] Implement contribution verification status
+- [ ] Implement reputation balance display
+- [ ] Implement reputation earning history
+- [ ] Implement reputation decay visualization
+- [ ] Implement reputation leaderboard
+- [ ] Implement delegation management
+- [ ] Implement governance proposal creation
+- [ ] Implement proposal browsing
+- [ ] Implement proposal voting
+- [ ] Implement delegated voting display
+- [ ] Implement proposal execution tracking
+- [ ] Implement dispute submission
+- [ ] Implement reputation appeals
+- [ ] Implement treasury analytics
+- [ ] Implement transaction simulation
+- [ ] Implement transaction status handling
+- [ ] Implement wallet rejection handling
+- [ ] Implement responsive UI testing
+- [ ] Implement accessibility testing
+
+### PHASE 20 — RUST BACKEND & DATABASE
+- [ ] Initialize Rust Axum API
+- [ ] Configure PostgreSQL connection pool
+- [ ] Create database migrations
+- [ ] Create member database models
+- [ ] Create contribution database models
+- [ ] Create evidence database models
+- [ ] Create attestation database models
+- [ ] Create reputation history models
+- [ ] Create delegation database models
+- [ ] Create proposal database models
+- [ ] Create vote database models
+- [ ] Create dispute database models
+- [ ] Create treasury database models
+- [ ] Implement blockchain event indexer
+- [ ] Index membership events
+- [ ] Index contribution events
+- [ ] Index verification events
+- [ ] Index reputation minting events
+- [ ] Index reputation revocation events
+- [ ] Index delegation events
+- [ ] Index governance proposal events
+- [ ] Index voting events
+- [ ] Index execution events
+- [ ] Index dispute events
+- [ ] Index treasury events
+- [ ] Implement reorganization-safe indexing
+- [ ] Implement idempotent event processing
+- [ ] Implement event replay
+- [ ] Implement member profile API
+- [ ] Implement contribution history API
+- [ ] Implement reputation history API
+- [ ] Implement governance history API
+- [ ] Implement treasury analytics API
+- [ ] Implement API pagination and filtering
+- [ ] Implement structured logging
+- [ ] Write backend integration tests
+
+### PHASE 21 — CONTRIBUTION VERIFICATION BACKEND
+- [ ] Implement contribution verification service
+- [ ] Integrate supported contribution sources
+- [ ] Implement GitHub contribution verification
+- [ ] Implement pull request verification
+- [ ] Implement issue resolution verification
+- [ ] Implement repository ownership validation
+- [ ] Implement contribution author verification
+- [ ] Implement duplicate contribution detection
+- [ ] Implement contribution metadata normalization
+- [ ] Implement contribution evidence hashing
+- [ ] Implement contribution quality review queue
+- [ ] Implement reviewer assignment service
+- [ ] Implement attestation creation workflow
+- [ ] Implement attestation signature verification
+- [ ] Implement attestation revocation monitoring
+- [ ] Implement contribution fraud monitoring
+- [ ] Implement contribution audit logs
+- [ ] Implement verification retry mechanisms
+- [ ] Test forged contribution evidence
+- [ ] Test duplicate contribution submissions
+- [ ] Test revoked contribution scenarios
+
+### PHASE 22 — REPUTATION ANALYTICS
+- [ ] Implement total reputation supply metrics
+- [ ] Implement active DAO member metrics
+- [ ] Implement contribution category metrics
+- [ ] Implement verified contribution metrics
+- [ ] Implement reputation issuance metrics
+- [ ] Implement reputation revocation metrics
+- [ ] Implement reputation decay metrics
+- [ ] Implement reputation distribution analytics
+- [ ] Implement member reputation rankings
+- [ ] Implement contributor activity analytics
+- [ ] Implement governance participation metrics
+- [ ] Implement proposal success rate metrics
+- [ ] Implement voting power concentration metrics
+- [ ] Implement delegation concentration metrics
+- [ ] Implement governance quorum analytics
+- [ ] Implement member retention metrics
+- [ ] Implement reputation farming indicators
+- [ ] Implement historical reputation charts
+- [ ] Implement treasury analytics
+- [ ] Implement downloadable reports
+
+### PHASE 23 — AUTOMATION & MONITORING
+- [ ] Implement contribution verification monitoring
+- [ ] Implement attestation expiration monitoring
+- [ ] Implement attestation revocation monitoring
+- [ ] Implement reputation decay scheduling
+- [ ] Implement reputation correction monitoring
+- [ ] Implement proposal voting deadline monitoring
+- [ ] Implement governance execution monitoring
+- [ ] Implement dispute deadline monitoring
+- [ ] Implement identity verification failure alerts
+- [ ] Implement suspicious reputation issuance alerts
+- [ ] Implement governance concentration alerts
+- [ ] Implement unusual voting activity alerts
+- [ ] Implement treasury transaction monitoring
+- [ ] Implement backend health checks
+- [ ] Implement indexer synchronization alerts
+- [ ] Implement automation retry mechanisms
+- [ ] Implement operational incident alerts
+
+### PHASE 24 — TYPESCRIPT SDK & DEVELOPER TOOLS
+- [ ] Create TypeScript SDK package
+- [ ] Generate typed contract clients
+- [ ] Implement membership registration helpers
+- [ ] Implement member profile query helpers
+- [ ] Implement contribution submission helpers
+- [ ] Implement contribution verification helpers
+- [ ] Implement attestation verification helpers
+- [ ] Implement reputation balance helpers
+- [ ] Implement reputation history helpers
+- [ ] Implement reputation delegation helpers
+- [ ] Implement proposal creation helpers
+- [ ] Implement proposal voting helpers
+- [ ] Implement governance execution helpers
+- [ ] Implement dispute submission helpers
+- [ ] Implement treasury query helpers
+- [ ] Implement analytics query helpers
+- [ ] Generate API documentation
+- [ ] Generate smart contract documentation
+- [ ] Create SDK integration examples
+- [ ] Test SDK independently
+
+### PHASE 25 — TESTING & FORMAL VALIDATION
+- [ ] Complete smart contract unit tests
+- [ ] Complete contract integration tests
+- [ ] Complete Foundry fuzz tests
+- [ ] Complete stateful invariant tests
+- [ ] Test reputation non-transferability
+- [ ] Test reputation supply conservation
+- [ ] Test authorized reputation issuance
+- [ ] Test authorized reputation revocation
+- [ ] Test contribution uniqueness
+- [ ] Test attestation authenticity
+- [ ] Test contribution reward limits
+- [ ] Test reputation scoring determinism
+- [ ] Test reputation decay correctness
+- [ ] Test historical checkpoint integrity
+- [ ] Test delegation vote conservation
+- [ ] Test delegation cycle restrictions
+- [ ] Test proposal snapshot correctness
+- [ ] Test reputation-weighted voting
+- [ ] Test governance quorum correctness
+- [ ] Test double voting prevention
+- [ ] Test signature replay protection
+- [ ] Test malicious governance proposals
+- [ ] Test governance capture scenarios
+- [ ] Test member identity recovery
+- [ ] Test Sybil attack scenarios
+- [ ] Test reputation farming attacks
+- [ ] Test dispute manipulation scenarios
+- [ ] Test treasury authorization
+- [ ] Test reentrancy scenarios
+- [ ] Test emergency pause and recovery
+- [ ] Run Slither static analysis
+- [ ] Run frontend component tests
+- [ ] Run backend integration tests
+- [ ] Run Playwright end-to-end tests
+- [ ] Perform gas optimization
+- [ ] Conduct threat model review
+- [ ] Resolve critical and high-severity findings
+- [ ] Prepare independent audit documentation
+
+### PHASE 26 — TESTNET DEPLOYMENT
+- [ ] Select final EVM testnet
+- [ ] Configure testnet RPC endpoints
+- [ ] Deploy MembershipRegistry
+- [ ] Deploy ContributionRegistry
+- [ ] Deploy ContributionVerifier
+- [ ] Deploy ReputationToken
+- [ ] Deploy ReputationEngine
+- [ ] Deploy ReputationDecayManager
+- [ ] Deploy ReputationDelegation
+- [ ] Deploy ReputationGovernor
+- [ ] Deploy GovernanceTimelock
+- [ ] Deploy DisputeManager
+- [ ] Deploy DAOTreasury
+- [ ] Configure protocol permissions
+- [ ] Configure attestation issuer registry
+- [ ] Configure contribution categories
+- [ ] Configure reputation scoring parameters
+- [ ] Configure reputation decay parameters
+- [ ] Configure delegation rules
+- [ ] Configure governance quorum
+- [ ] Configure proposal thresholds
+- [ ] Configure execution timelock
+- [ ] Configure emergency administration
+- [ ] Verify smart contract source code
+- [ ] Publish contract deployment addresses
+- [ ] Deploy Rust backend
+- [ ] Deploy PostgreSQL database
+- [ ] Deploy blockchain indexer
+- [ ] Deploy contribution verification service
+- [ ] Deploy frontend application
+- [ ] Configure operational monitoring
+
+### PHASE 27 — END-TO-END TESTNET VALIDATION
+- [ ] Connect wallet to testnet
+- [ ] Register DAO membership
+- [ ] Complete identity verification
+- [ ] Submit verifiable contribution
+- [ ] Upload contribution evidence
+- [ ] Verify contribution authenticity
+- [ ] Approve eligible contribution
+- [ ] Issue contribution attestation
+- [ ] Calculate reputation reward
+- [ ] Mint non-transferable reputation
+- [ ] Verify reputation balance
+- [ ] Verify reputation earning history
+- [ ] Attempt unauthorized reputation transfer
+- [ ] Verify transfer rejection
+- [ ] Apply reputation decay
+- [ ] Verify reputation checkpoint accuracy
+- [ ] Delegate governance voting power
+- [ ] Create governance proposal
+- [ ] Verify proposal eligibility
+- [ ] Start proposal voting
+- [ ] Cast reputation-weighted vote
+- [ ] Verify historical voting power
+- [ ] Finalize governance proposal
+- [ ] Queue successful proposal
+- [ ] Execute proposal after timelock
+- [ ] Submit contribution dispute
+- [ ] Resolve contribution dispute
+- [ ] Revoke fraudulent contribution
+- [ ] Apply reputation correction
+- [ ] Verify updated reputation balance
+- [ ] Verify treasury governance
+- [ ] Verify indexed transaction history
+- [ ] Verify analytics calculations
+- [ ] Verify emergency pause controls
+- [ ] Complete end-to-end regression testing
+
+### PHASE 28 — FINAL SECURITY & RELEASE REVIEW
+- [ ] Review smart contract permissions
+- [ ] Review reputation non-transferability
+- [ ] Review reputation issuance authority
+- [ ] Review contribution verification trust assumptions
+- [ ] Review attestation issuer trust assumptions
+- [ ] Review identity uniqueness assumptions
+- [ ] Review reputation scoring manipulation risks
+- [ ] Review reputation decay correctness
+- [ ] Review historical voting checkpoints
+- [ ] Review delegation accounting
+- [ ] Review governance capture risks
+- [ ] Review proposal execution restrictions
+- [ ] Review treasury security
+- [ ] Review dispute resolution fairness
+- [ ] Review member recovery security
+- [ ] Review operational incident procedures
+- [ ] Validate CI/CD pipelines
+- [ ] Validate reproducible contract builds
+- [ ] Validate monitoring alerts
+- [ ] Validate database recovery
+- [ ] Validate indexer recovery
+- [ ] Complete release acceptance checklist
+- [ ] Document known limitations
+- [ ] Freeze testnet release version
+
+### PHASE 29 — DOCUMENTATION & PROJECT LAUNCH
+- [ ] Write complete project README
+- [ ] Publish protocol architecture diagrams
+- [ ] Publish smart contract architecture
+- [ ] Publish reputation scoring methodology
+- [ ] Publish contribution verification methodology
+- [ ] Publish membership lifecycle documentation
+- [ ] Publish reputation lifecycle documentation
+- [ ] Publish reputation decay documentation
+- [ ] Publish governance lifecycle documentation
+- [ ] Publish voting weight calculations
+- [ ] Publish delegation documentation
+- [ ] Publish Sybil-resistance methodology
+- [ ] Publish security assumptions
+- [ ] Publish dispute resolution documentation
+- [ ] Publish contract API documentation
+- [ ] Publish backend API documentation
+- [ ] Publish SDK usage examples
+- [ ] Publish test coverage reports
+- [ ] Publish verified contract addresses
+- [ ] Create DAO member onboarding guide
+- [ ] Record end-to-end demo video
+- [ ] Publish project website
+- [ ] Publish GitHub repository
+- [ ] Prepare technical case study
+- [ ] Launch public testnet demonstration
+
+### PHASE 30 — POST-LAUNCH MAINTENANCE
+- [ ] Monitor DAO membership activity
+- [ ] Monitor contribution submissions
+- [ ] Monitor contribution verification accuracy
+- [ ] Monitor attestation issuer activity
+- [ ] Monitor reputation issuance
+- [ ] Monitor reputation revocation
+- [ ] Monitor reputation decay
+- [ ] Monitor delegation activity
+- [ ] Monitor governance proposals
+- [ ] Monitor governance participation
+- [ ] Monitor voting power concentration
+- [ ] Monitor treasury transactions
+- [ ] Monitor dispute resolution activity
+- [ ] Monitor Sybil attack indicators
+- [ ] Monitor backend availability
+- [ ] Monitor indexer synchronization
+- [ ] Monitor automation execution
+- [ ] Fix discovered bugs
+- [ ] Improve reputation scoring efficiency
+- [ ] Improve frontend usability
+- [ ] Maintain dependencies
+- [ ] Update technical documentation
+- [ ] Run periodic security reviews
+- [ ] Conduct incident response drills
+
+### PHASE 31 — FUTURE ENHANCEMENTS (OPTIONAL)
+- [ ] Multi-DAO reputation federation
+- [ ] Cross-chain reputation portability
+- [ ] Zero-knowledge contribution proofs
+- [ ] Privacy-preserving identity verification
+- [ ] Privacy-preserving governance voting
+- [ ] Advanced reputation decay models
+- [ ] Time-weighted reputation scoring
+- [ ] Category-specific reputation
+- [ ] Skill-based reputation
+- [ ] Contribution impact measurement
+- [ ] Peer-reviewed contribution scoring
+- [ ] Decentralized attestation issuers
+- [ ] Reputation-based proposal sponsorship
+- [ ] Reputation-weighted committee selection
+- [ ] Reputation-based grant allocation
+- [ ] Quadratic reputation voting
+- [ ] Conviction voting
+- [ ] Delegated reputation governance
+- [ ] Reputation-based dispute juries
+- [ ] Reputation-based access control
+- [ ] DAO contributor reward programs
+- [ ] Reputation interoperability standards
+- [ ] Independent smart contract audits
+- [ ] Legal and regulatory assessment
+- [ ] Capped mainnet pilot
+- [ ] Production mainnet launch
