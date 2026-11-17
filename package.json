@@ -1,8 +1,8 @@
 {
-  "name": "reputation-based-governance",
+  "name": "meritdao",
   "version": "1.0.0",
   "private": true,
-  "description": "Reputation-Based Governance DAO - Meritocratic, Contribution-Anchored Protocol",
+  "description": "MeritDAO - Meritocratic, Contribution-Anchored Protocol",
   "workspaces": [
     "frontend",
     "sdk"

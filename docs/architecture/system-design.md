@@ -1,8 +1,8 @@
-# Reputation-Based Governance: System Architecture & Design Specification
+# MeritDAO: System Architecture & Design Specification
 
 ## 1. Protocol Objectives
 
-The Reputation-Based Governance Protocol replaces plutocratic token-weighted governance with a meritocratic, contribution-anchored governance model. In traditional token-weighted DAOs (1 token = 1 vote), governance power is monopolized by capital concentration, vulnerable to flash-loan attacks, speculative voting, and misaligned economic incentives.
+MeritDAO replaces plutocratic token-weighted governance with a meritocratic, contribution-anchored governance model. In traditional token-weighted DAOs (1 token = 1 vote), governance power is monopolized by capital concentration, vulnerable to flash-loan attacks, speculative voting, and misaligned economic incentives.
 
 The primary objectives of this protocol are:
 1. **Meritocratic Governance**: Voting power is earned strictly through verifiable contributions to the DAO rather than capital investment.

@@ -1,6 +1,6 @@
 /**
  * Automated EVM Deployment & Role Orchestration Script
- * Reputation-Based Governance Protocol
+ * MeritDAO Protocol
  */
 
 const fs = require('fs');
@@ -8,7 +8,7 @@ const path = require('path');
 
 async function main() {
   console.log("=================================================");
-  console.log("REPUTATION-BASED GOVERNANCE PROTOCOL DEPLOYMENT");
+  console.log("MERITDAO PROTOCOL DEPLOYMENT");
   console.log("=================================================");
 
   const rpcUrl = process.env.RPC_URL || "http://127.0.0.1:8545";

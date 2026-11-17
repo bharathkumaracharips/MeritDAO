@@ -63,7 +63,7 @@ async fn main() -> anyhow::Result<()> {
         .with_state(state);
 
     let addr = std::net::SocketAddr::from(([0, 0, 0, 0], config.server_port));
-    tracing::info!("Reputation DAO API listening on {}", addr);
+    tracing::info!("MeritDAO API listening on {}", addr);
     let listener = tokio::net::TcpListener::bind(addr).await?;
     axum::serve(listener, app).await?;
 

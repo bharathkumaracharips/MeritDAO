@@ -1,4 +1,4 @@
-# REPUTATION-BASED GOVERNANCE: COMPLETE DEVELOPMENT ROADMAP
+# MERITDAO: COMPLETE DEVELOPMENT ROADMAP
 
 ## TECH STACK
 - **Blockchain**: EVM (Solidity)
@@ -16,7 +16,7 @@
 - **Testing**: Foundry + Vitest + Playwright
 - **CI/CD**: GitHub Actions
 - **Deployment**: EVM Testnet
-- **Architecture**: Contribution-Based Reputation DAO
+- **Architecture**: MeritDAO (Contribution-Based Reputation DAO)
 
 ---
 

@@ -30,7 +30,7 @@ contract ReputationGovernor is
         uint256 _initialProposalThreshold,
         uint256 _quorumPercentage
     )
-        Governor("Reputation DAO Governor")
+        Governor("MeritDAO Governor")
         GovernorSettings(_initialVotingDelay, _initialVotingPeriod, _initialProposalThreshold)
         GovernorVotes(_token)
         GovernorVotesQuorumFraction(_quorumPercentage)

@@ -10,7 +10,7 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-authors = ["Reputation DAO Core Contributors"]
+authors = ["MeritDAO Core Contributors"]
 license = "MIT"
 
 [workspace.dependencies]

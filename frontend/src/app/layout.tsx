@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Reputation DAO - Meritocratic Governance Protocol",
+  title: "MeritDAO - Meritocratic Governance Protocol",
   description: "Non-transferable contribution-anchored governance protocol powered by EAS and EVM",
 };
 
@@ -18,9 +18,9 @@ export default function RootLayout({
           <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-500/30">
-                R
+                M
               </div>
-              <span className="font-semibold text-lg tracking-tight">Reputation DAO</span>
+              <span className="font-semibold text-lg tracking-tight">MeritDAO</span>
             </div>
             <nav className="flex items-center space-x-6 text-sm font-medium text-slate-400">
               <a href="/" className="hover:text-indigo-400 transition">Overview</a>
@@ -41,7 +41,7 @@ export default function RootLayout({
           {children}
         </main>
         <footer className="border-t border-slate-800 py-6 text-center text-xs text-slate-500">
-          Reputation-Based Governance Protocol &copy; 2026. Built with Foundry, EAS, Viem & Axum.
+          MeritDAO Protocol &copy; 2026. Built with Foundry, EAS, Viem & Axum.
         </footer>
       </body>
     </html>

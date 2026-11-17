@@ -1,10 +1,10 @@
-# Reputation-Based Governance Protocol
+# MeritDAO
 
 > **A meritocratic, contribution-anchored DAO governance framework on EVM, powered by soulbound non-transferable reputation, Ethereum Attestation Service (EAS), and dynamic epoch decay.**
 
-[![Smart Contracts CI](https://github.com/reputation-dao/protocol/actions/workflows/contracts.yml/badge.svg)](.github/workflows/contracts.yml)
-[![Rust Backend CI](https://github.com/reputation-dao/protocol/actions/workflows/backend.yml/badge.svg)](.github/workflows/backend.yml)
-[![Frontend CI](https://github.com/reputation-dao/protocol/actions/workflows/frontend.yml/badge.svg)](.github/workflows/frontend.yml)
+[![Smart Contracts CI](https://github.com/bharathkumaracharips/MeritDAO/actions/workflows/contracts.yml/badge.svg)](.github/workflows/contracts.yml)
+[![Rust Backend CI](https://github.com/bharathkumaracharips/MeritDAO/actions/workflows/backend.yml/badge.svg)](.github/workflows/backend.yml)
+[![Frontend CI](https://github.com/bharathkumaracharips/MeritDAO/actions/workflows/frontend.yml/badge.svg)](.github/workflows/frontend.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ---
@@ -16,7 +16,7 @@ Traditional DeFi and DAO governance (1 token = 1 vote) suffers from fundamental 
 2. **Flash-Loan Governance Attacks**: Uncollateralized borrowing allows malicious actors to borrow voting power and drain treasuries in a single transaction block.
 3. **Passive Hegemony & Stagnation**: Early token recipients retain perpetual governance dominance without sustained participation.
 
-**Reputation-Based Governance** replaces token-weighted voting with a contribution-anchored meritocracy:
+**MeritDAO** replaces token-weighted voting with a contribution-anchored meritocracy:
 - **Soulbound Reputation (ERC-5192)**: Voting power cannot be bought, sold, transferred, or borrowed in flash loans.
 - **Verifiable Proof of Contribution**: Integrated with **Ethereum Attestation Service (EAS)** and IPFS to cryptographically verify work deliverables.
 - **Dynamic Lazy Decay**: Reputation deterministically decays across 30-day epochs ($2\%$ per epoch), ensuring voting power reflects continuous active contributions.
@@ -91,7 +91,7 @@ flowchart TD
 - **Database**: PostgreSQL 16
 - **Decentralized Storage**: IPFS (Kubo)
 - **Frontend dApp**: Next.js 14 (App Router), TypeScript, Tailwind CSS, Wagmi, Viem
-- **Client SDK**: `@reputation-dao/sdk` (TypeScript)
+- **Client SDK**: `@meritdao/sdk` (TypeScript)
 - **CI/CD**: GitHub Actions
 
 ---
@@ -178,4 +178,4 @@ cd frontend && npm install && npm run dev
 
 ## 8. License
 
-MIT License &copy; 2026 Reputation DAO Contributors.
+MIT License &copy; 2026 MeritDAO Contributors.

@@ -1,7 +1,7 @@
 {
-  "name": "@reputation-dao/sdk",
+  "name": "@meritdao/sdk",
   "version": "0.1.0",
-  "description": "TypeScript SDK for Reputation-Based Governance Protocol",
+  "description": "TypeScript SDK for MeritDAO Protocol",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {

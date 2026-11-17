@@ -11,7 +11,7 @@ export default function HomePage() {
             Governance earned through <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">verifiable contributions</span>, not token wealth.
           </h1>
           <p className="text-slate-400 text-base md:text-lg">
-            Say goodbye to plutocratic flash-loan attacks and passive token whales. Voting power in Reputation DAO is strictly non-transferable, decays over inactivity, and is cryptographically backed by EAS attestations.
+            Say goodbye to plutocratic flash-loan attacks and passive token whales. Voting power in MeritDAO is strictly non-transferable, decays over inactivity, and is cryptographically backed by EAS attestations.
           </p>
           <div className="flex flex-wrap gap-4 pt-2">
             <a
