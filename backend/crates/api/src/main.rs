@@ -77,18 +77,28 @@ async fn health_handler() -> impl IntoResponse {
     })
 }
 
+const MEMBER_COLUMNS: &str = "id, wallet_address, identity_nullifier, status, raw_reputation::TEXT AS raw_reputation, decayed_reputation::TEXT AS decayed_reputation, delegated_to, registered_at, last_active_at";
+const CONTRIBUTION_COLUMNS: &str = "id, onchain_id, contributor_address, category_id, evidence_hash, ipfs_metadata_uri, status, quality_multiplier_bps, impact_multiplier_bps, calculated_reputation::TEXT AS calculated_reputation, eas_attestation_uid, submitted_at, finalized_at";
+const PROPOSAL_COLUMNS: &str = "id, onchain_proposal_id, proposer, title, description_ipfs_cid, for_votes::TEXT AS for_votes, against_votes::TEXT AS against_votes, abstain_votes::TEXT AS abstain_votes, status, start_block, end_block, eta_timelock, created_at";
+
+fn internal_error(err: sqlx::Error) -> StatusCode {
+    tracing::error!(error = %err, "Database query failed");
+    StatusCode::INTERNAL_SERVER_ERROR
+}
+
 async fn get_member_profile(
     State(state): State<Arc<AppState>>,
     Path(address): Path<String>,
 ) -> Result<Json<Member>, StatusCode> {
-    let member = sqlx::query_as::<_, Member>(
-        "SELECT * FROM members WHERE LOWER(wallet_address) = LOWER($1)"
-    )
-    .bind(address)
-    .fetch_optional(&state.db)
-    .await
-    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
-    .ok_or(StatusCode::NOT_FOUND)?;
+    let query = format!(
+        "SELECT {MEMBER_COLUMNS} FROM members WHERE LOWER(wallet_address) = LOWER($1)"
+    );
+    let member = sqlx::query_as::<_, Member>(&query)
+        .bind(address)
+        .fetch_optional(&state.db)
+        .await
+        .map_err(internal_error)?
+        .ok_or(StatusCode::NOT_FOUND)?;
 
     Ok(Json(member))
 }
@@ -99,15 +109,16 @@ async fn get_contributions(
 ) -> Result<Json<Vec<Contribution>>, StatusCode> {
     let limit = pagination.limit.unwrap_or(20).min(100);
     let offset = (pagination.page.unwrap_or(1) - 1) * limit;
+    let query = format!(
+        "SELECT {CONTRIBUTION_COLUMNS} FROM contributions ORDER BY submitted_at DESC LIMIT $1 OFFSET $2"
+    );
 
-    let items = sqlx::query_as::<_, Contribution>(
-        "SELECT * FROM contributions ORDER BY submitted_at DESC LIMIT $1 OFFSET $2"
-    )
-    .bind(limit)
-    .bind(offset)
-    .fetch_all(&state.db)
-    .await
-    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let items = sqlx::query_as::<_, Contribution>(&query)
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(&state.db)
+        .await
+        .map_err(internal_error)?;
 
     Ok(Json(items))
 }
@@ -118,15 +129,16 @@ async fn get_leaderboard(
 ) -> Result<Json<Vec<Member>>, StatusCode> {
     let limit = pagination.limit.unwrap_or(50).min(100);
     let offset = (pagination.page.unwrap_or(1) - 1) * limit;
+    let query = format!(
+        "SELECT {MEMBER_COLUMNS} FROM members ORDER BY decayed_reputation DESC LIMIT $1 OFFSET $2"
+    );
 
-    let items = sqlx::query_as::<_, Member>(
-        "SELECT * FROM members ORDER BY decayed_reputation DESC LIMIT $1 OFFSET $2"
-    )
-    .bind(limit)
-    .bind(offset)
-    .fetch_all(&state.db)
-    .await
-    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let items = sqlx::query_as::<_, Member>(&query)
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(&state.db)
+        .await
+        .map_err(internal_error)?;
 
     Ok(Json(items))
 }
@@ -134,12 +146,14 @@ async fn get_leaderboard(
 async fn get_proposals(
     State(state): State<Arc<AppState>>,
 ) -> Result<Json<Vec<GovernanceProposal>>, StatusCode> {
-    let items = sqlx::query_as::<_, GovernanceProposal>(
-        "SELECT * FROM governance_proposals ORDER BY created_at DESC LIMIT 50"
-    )
-    .fetch_all(&state.db)
-    .await
-    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let query = format!(
+        "SELECT {PROPOSAL_COLUMNS} FROM governance_proposals ORDER BY created_at DESC LIMIT 50"
+    );
+
+    let items = sqlx::query_as::<_, GovernanceProposal>(&query)
+        .fetch_all(&state.db)
+        .await
+        .map_err(internal_error)?;
 
     Ok(Json(items))
 }

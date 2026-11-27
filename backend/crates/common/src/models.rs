@@ -33,6 +33,7 @@ pub enum ContributionStatus {
     UnderReview,
     Approved,
     Challenged,
+    Finalized,
     Rejected,
     Slashed,
 }
