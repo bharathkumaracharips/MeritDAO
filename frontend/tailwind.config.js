@@ -7,13 +7,8 @@ module.exports = {
   ],
   theme: {
     extend: {
-      colors: {
-        background: "var(--background)",
-        foreground: "var(--foreground)",
-        primary: {
-          DEFAULT: "#6366f1",
-          foreground: "#ffffff",
-        },
+      boxShadow: {
+        editorial: "0 10px 40px -10px rgba(0, 0, 0, 0.06)",
       },
     },
   },
