@@ -12,11 +12,81 @@ export interface Member {
   wallet_address: string;
   identity_nullifier: string | null;
   status: MembershipStatus;
+  role: string;
+  github_username: string | null;
+  github_id: number | null;
+  github_avatar_url: string | null;
+  social_provider: string | null;
+  social_id: string | null;
+  social_handle: string | null;
+  avatar_url: string | null;
   raw_reputation: string;
   decayed_reputation: string;
   delegated_to: string | null;
   registered_at: string;
   last_active_at: string;
+}
+
+export interface Project {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  repo_url: string;
+  lead_address: string;
+  creator_address: string;
+  status: string;
+  min_bounty_eth: string;
+  max_bounty_eth: string;
+  admin_reviewed_by: string | null;
+  rejection_reason: string | null;
+  category_id: string;
+  base_reward: string;
+  max_reward_cap: string;
+  min_quality_bps: number;
+  max_quality_bps: number;
+  min_impact_bps: number;
+  max_impact_bps: number;
+  created_at: string;
+}
+
+export interface ProjectFeature {
+  id: string;
+  project_id: string;
+  title: string;
+  requirements: string;
+  difficulty: "easy" | "medium" | "hard" | "critical" | string;
+  bounty_amount: string;
+  auto_reputation: string;
+  slash_penalty: string;
+  deadline_days: number;
+  status:
+    | "open_for_applications"
+    | "in_progress"
+    | "submitted"
+    | "completed"
+    | "slashed"
+    | string;
+  assigned_address: string | null;
+  assigned_at: string | null;
+  due_at: string | null;
+  pr_url: string | null;
+  escrow_funded: boolean;
+  escrow_tx_hash: string | null;
+  settlement_tx_hash: string | null;
+  completed_at: string | null;
+  created_at: string;
+}
+
+export interface FeatureApplication {
+  id: string;
+  feature_id: string;
+  applicant_address: string;
+  applicant_rep_snapshot: string;
+  applicant_social_handle: string | null;
+  pitch: string;
+  status: "pending" | "selected" | "not_selected" | string;
+  created_at: string;
 }
 
 export type ContributionStatus =
@@ -40,6 +110,8 @@ export interface Contribution {
   impact_multiplier_bps: number;
   calculated_reputation: string;
   eas_attestation_uid: string | null;
+  project_id: string | null;
+  rejection_reason: string | null;
   submitted_at: string;
   finalized_at: string | null;
 }
@@ -65,32 +137,316 @@ export interface HealthResponse {
   timestamp: string;
 }
 
-async function apiGet<T>(path: string): Promise<T> {
+export interface AuthSession {
+  token: string;
+  address: string;
+  role: string;
+  is_active_member: boolean;
+  social_provider?: string | null;
+  social_handle?: string | null;
+  avatar_url?: string | null;
+}
+
+export interface SocialSession {
+  social_token: string;
+  social_provider: string;
+  social_id: string;
+  social_handle: string;
+  avatar_url: string | null;
+  bound_wallet: string | null;
+  role: string | null;
+}
+
+export interface ProjectPull {
+  number: number;
+  title: string;
+  html_url: string;
+  state: string;
+  author_login: string;
+  created_at: string;
+}
+
+async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${protocolConfig.apiUrl}${path}`, {
-    headers: { Accept: "application/json" },
+    ...init,
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
   });
   if (!res.ok) {
     throw new Error(`API request failed (${res.status}): ${path}`);
+  }
+  if (res.status === 204) {
+    return undefined as T;
   }
   return res.json() as Promise<T>;
 }
 
 export function fetchHealth(): Promise<HealthResponse> {
-  return apiGet<HealthResponse>("/health");
+  return apiRequest<HealthResponse>("/health");
+}
+
+export function socialLogin(provider: "github" | "google", handle: string): Promise<SocialSession> {
+  return apiRequest<SocialSession>("/api/auth/social", {
+    method: "POST",
+    body: JSON.stringify({ provider, handle }),
+  });
+}
+
+export function bindWalletWithSocial(
+  payload: { address: string; signature: string; message: string },
+  socialToken: string
+): Promise<AuthSession> {
+  return apiRequest<AuthSession>("/api/auth/bind-wallet", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${socialToken}` },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function recoverWalletWithSocial(
+  payload: { new_address: string; signature: string; message: string },
+  socialToken: string
+): Promise<AuthSession> {
+  return apiRequest<AuthSession>("/api/auth/recover-wallet", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${socialToken}` },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchAuthNonce(address: string): Promise<{ nonce: string; message: string }> {
+  return apiRequest<{ nonce: string; message: string }>(
+    `/api/auth/nonce/${encodeURIComponent(address)}`
+  );
+}
+
+export function verifyAuthSignature(payload: {
+  address: string;
+  signature: string;
+  message: string;
+}): Promise<AuthSession> {
+  return apiRequest<AuthSession>("/api/auth/verify", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchAuthMe(token: string): Promise<AuthSession> {
+  return apiRequest<AuthSession>("/api/auth/me", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export function updateMemberRole(
+  address: string,
+  role: "admin" | "reviewer" | "arbitrator" | "member",
+  token: string
+): Promise<Member> {
+  return apiRequest<Member>(`/api/members/${encodeURIComponent(address)}/role`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ role }),
+  });
 }
 
 export function fetchLeaderboard(page = 1, limit = 100): Promise<Member[]> {
-  return apiGet<Member[]>(`/api/reputation/leaderboard?page=${page}&limit=${limit}`);
+  return apiRequest<Member[]>(`/api/reputation/leaderboard?page=${page}&limit=${limit}`);
 }
 
-export function fetchContributions(page = 1, limit = 20): Promise<Contribution[]> {
-  return apiGet<Contribution[]>(`/api/contributions?page=${page}&limit=${limit}`);
+export function fetchProjects(): Promise<Project[]> {
+  return apiRequest<Project[]>("/api/projects");
+}
+
+export function fetchProjectById(id: string): Promise<Project> {
+  return apiRequest<Project>(`/api/projects/${id}`);
+}
+
+export function createProject(payload: {
+  slug: string;
+  name: string;
+  description: string;
+  repo_url?: string;
+  lead_address?: string;
+  creator_address?: string;
+  min_bounty_eth?: string;
+  max_bounty_eth?: string;
+  category_id?: string;
+}): Promise<Project> {
+  return apiRequest<Project>("/api/projects", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function moderateProject(
+  id: string,
+  payload: { action: "approve" | "reject"; rejection_reason?: string },
+  token: string
+): Promise<Project> {
+  return apiRequest<Project>(`/api/projects/${id}/moderate`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateProjectStatus(id: string, status: "active" | "archived" | "published"): Promise<Project> {
+  return apiRequest<Project>(`/api/projects/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function deleteProject(id: string): Promise<void> {
+  return apiRequest<void>(`/api/projects/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export function fetchProjectFeatures(projectId: string): Promise<ProjectFeature[]> {
+  return apiRequest<ProjectFeature[]>(`/api/projects/${projectId}/features`);
+}
+
+export function createProjectFeature(
+  projectId: string,
+  payload: {
+    id?: string;
+    title: string;
+    requirements: string;
+    difficulty: string;
+    bounty_amount: string;
+    deadline_days: number;
+    escrow_funded?: boolean;
+    escrow_tx_hash?: string;
+  }
+): Promise<ProjectFeature> {
+  return apiRequest<ProjectFeature>(`/api/projects/${projectId}/features`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchFeatureApplications(featureId: string): Promise<FeatureApplication[]> {
+  return apiRequest<FeatureApplication[]>(`/api/features/${featureId}/applications`);
+}
+
+export function applyForFeature(
+  featureId: string,
+  payload: { applicant_address: string; pitch: string }
+): Promise<FeatureApplication> {
+  return apiRequest<FeatureApplication>(`/api/features/${featureId}/apply`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function selectFeatureBuilder(
+  featureId: string,
+  applicationId: string
+): Promise<ProjectFeature> {
+  return apiRequest<ProjectFeature>(`/api/features/${featureId}/select`, {
+    method: "POST",
+    body: JSON.stringify({ application_id: applicationId }),
+  });
+}
+
+export function submitFeaturePr(featureId: string, prUrl: string): Promise<ProjectFeature> {
+  return apiRequest<ProjectFeature>(`/api/features/${featureId}/submit`, {
+    method: "POST",
+    body: JSON.stringify({ pr_url: prUrl }),
+  });
+}
+
+export function resolveFeature(
+  featureId: string,
+  action: "complete" | "slash",
+  settlement_tx_hash?: string
+): Promise<ProjectFeature> {
+  return apiRequest<ProjectFeature>(`/api/features/${featureId}/resolve`, {
+    method: "POST",
+    body: JSON.stringify({ action, settlement_tx_hash }),
+  });
+}
+
+export function fetchContributions(page = 1, limit = 50): Promise<Contribution[]> {
+  return apiRequest<Contribution[]>(`/api/contributions?page=${page}&limit=${limit}`);
+}
+
+export function createContributionRecord(payload: {
+  onchain_id?: string;
+  contributor_address: string;
+  category_id: string;
+  evidence_hash: string;
+  ipfs_metadata_uri: string;
+  project_id?: string | null;
+}): Promise<Contribution> {
+  return apiRequest<Contribution>("/api/contributions", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function reviewContributionRecord(
+  id: string,
+  payload: {
+    action: "approve" | "reject" | "finalize";
+    quality_multiplier_bps?: number;
+    impact_multiplier_bps?: number;
+    calculated_reputation?: string;
+    rejection_reason?: string;
+  }
+): Promise<Contribution> {
+  return apiRequest<Contribution>(`/api/contributions/${id}/review`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
 }
 
 export function fetchProposals(): Promise<GovernanceProposal[]> {
-  return apiGet<GovernanceProposal[]>("/api/governance/proposals");
+  return apiRequest<GovernanceProposal[]>("/api/governance/proposals");
+}
+
+export function createMemberRecord(payload: {
+  wallet_address: string;
+  identity_nullifier?: string;
+}): Promise<Member> {
+  return apiRequest<Member>("/api/members", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createProposalRecord(payload: {
+  onchain_proposal_id?: string;
+  proposer: string;
+  title: string;
+  description_ipfs_cid?: string;
+}): Promise<GovernanceProposal> {
+  return apiRequest<GovernanceProposal>("/api/governance/proposals", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchProjectPulls(projectId: string): Promise<ProjectPull[]> {
+  return apiRequest<ProjectPull[]>(`/api/projects/${projectId}/pulls`);
+}
+
+export function linkGithubAccount(payload: {
+  address: string;
+  github_username: string;
+  signature: string;
+  message: string;
+}): Promise<Member> {
+  return apiRequest<Member>("/api/github/link", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export function fetchMemberProfile(address: string): Promise<Member> {
-  return apiGet<Member>(`/api/members/${encodeURIComponent(address)}`);
+  return apiRequest<Member>(`/api/members/${encodeURIComponent(address)}`);
 }

@@ -5,16 +5,19 @@ import { usePathname } from "next/navigation";
 
 const NAV_ITEMS = [
   { href: "/", label: "Overview" },
+  { href: "/projects", label: "Projects" },
   { href: "/contributions", label: "Contributions" },
   { href: "/members", label: "Members" },
   { href: "/governance", label: "Governance" },
+  { href: "/disputes", label: "Disputes" },
+  { href: "/treasury", label: "Treasury" },
 ];
 
 export function NavLinks() {
   const pathname = usePathname();
 
   return (
-    <nav className="flex items-center gap-1 text-sm">
+    <nav className="flex items-center gap-0.5 sm:gap-1 text-xs sm:text-sm overflow-x-auto">
       {NAV_ITEMS.map((item) => {
         const isActive =
           item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
@@ -23,7 +26,7 @@ export function NavLinks() {
           <Link
             key={item.href}
             href={item.href}
-            className={`px-3.5 py-1.5 rounded-full transition ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded-full transition whitespace-nowrap ${
               isActive
                 ? "bg-indigo-900 text-white font-medium shadow-sm"
                 : "text-stone-600 hover:text-indigo-950 hover:bg-indigo-50/60"

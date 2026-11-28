@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useBalance } from "wagmi";
 import { formatEther } from "viem";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ExternalLink, FolderGit2 } from "lucide-react";
 import {
   fetchContributions,
   fetchHealth,
   fetchLeaderboard,
+  fetchProjectFeatures,
+  fetchProjects,
   fetchProposals,
 } from "@/lib/api";
 import { protocolConfig } from "@/lib/config";
@@ -26,7 +28,7 @@ function sumReputation(values: string[]): string {
 }
 
 function shortenAddress(address: string): string {
-  if (address.length <= 12) return address;
+  if (!address || address.length <= 12) return address || "—";
   return `${address.slice(0, 6)}...${address.slice(-4)}`;
 }
 
@@ -52,6 +54,11 @@ export default function HomePage() {
     queryFn: () => fetchLeaderboard(1, 100),
   });
 
+  const projectsQuery = useQuery({
+    queryKey: ["projects"],
+    queryFn: fetchProjects,
+  });
+
   const contributionsQuery = useQuery({
     queryKey: ["contributions-summary"],
     queryFn: () => fetchContributions(1, 20),
@@ -62,6 +69,17 @@ export default function HomePage() {
     queryFn: fetchProposals,
   });
 
+  const publishedProjects = (projectsQuery.data ?? []).filter(
+    (p) => p.status === "published" || p.status === "active"
+  );
+
+  const featureQueries = useQueries({
+    queries: publishedProjects.map((project) => ({
+      queryKey: ["project-features", project.id],
+      queryFn: () => fetchProjectFeatures(project.id),
+    })),
+  });
+
   const treasuryAddress = protocolConfig.contracts.daoTreasury;
   const treasuryBalanceQuery = useBalance({
     address: treasuryAddress,
@@ -69,7 +87,9 @@ export default function HomePage() {
   });
 
   const activeMembers = leaderboardQuery.data
-    ? leaderboardQuery.data.filter((m) => m.status === "active").length.toLocaleString()
+    ? leaderboardQuery.data
+        .filter((m) => m.status.toLowerCase() === "active")
+        .length.toLocaleString()
     : leaderboardQuery.isLoading
       ? "..."
       : "—";
@@ -80,11 +100,9 @@ export default function HomePage() {
       ? "..."
       : "—";
 
-  const approvedContributions = contributionsQuery.data
-    ? contributionsQuery.data
-        .filter((c) => c.status === "finalized" || c.status === "approved")
-        .length.toLocaleString()
-    : contributionsQuery.isLoading
+  const publishedCount = projectsQuery.data
+    ? publishedProjects.length.toLocaleString()
+    : projectsQuery.isLoading
       ? "..."
       : "—";
 
@@ -162,22 +180,22 @@ export default function HomePage() {
           </h1>
 
           <p className="text-lg text-stone-600 leading-relaxed max-w-xl">
-            MeritDAO replaces plutocratic token voting with non-transferable reputation. Every contribution is attested on-chain, challenged over 48 hours, and decayed across epochs.
+            MeritDAO replaces plutocratic token voting with non-transferable reputation. Browse admin-approved projects, apply to build required features, and earn automated REP and ETH bounties.
           </p>
 
           <div className="flex flex-wrap items-center gap-3.5 pt-2">
             <Link
-              href="/contributions"
+              href="/projects"
               className="inline-flex items-center gap-2 bg-indigo-900 hover:bg-indigo-800 active:scale-[0.98] text-white text-sm font-medium px-6 py-3 rounded-full transition shadow-sm shadow-indigo-950/15"
             >
-              <span>Submit Contribution</span>
+              <span>Explore Projects</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
-              href="/governance"
+              href="/members"
               className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-700 hover:text-indigo-950 px-5 py-3 rounded-full border border-stone-200/90 bg-white hover:border-indigo-900/30 hover:bg-indigo-50/30 transition shadow-sm"
             >
-              <span>Read Proposals</span>
+              <span>Social KYC &amp; Wallet</span>
               <ArrowUpRight className="w-4 h-4" />
             </Link>
           </div>
@@ -197,9 +215,9 @@ export default function HomePage() {
 
             <div className="grid grid-cols-2 gap-y-8 gap-x-6">
               <div>
-                <div className="text-xs text-stone-500">Active Members</div>
+                <div className="text-xs text-stone-500">Published Projects</div>
                 <div className="font-editorial text-3xl sm:text-4xl font-bold text-stone-900 mt-1 tabular-nums">
-                  {activeMembers}
+                  {publishedCount}
                 </div>
               </div>
               <div>
@@ -210,9 +228,9 @@ export default function HomePage() {
                 <div className="text-[11px] font-mono text-stone-400 mt-0.5">REP</div>
               </div>
               <div>
-                <div className="text-xs text-stone-500">Approved Work</div>
+                <div className="text-xs text-stone-500">Active Members</div>
                 <div className="font-editorial text-3xl sm:text-4xl font-bold text-stone-900 mt-1 tabular-nums">
-                  {approvedContributions}
+                  {activeMembers}
                 </div>
               </div>
               <div>
@@ -234,6 +252,155 @@ export default function HomePage() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Approved & Published Projects Showcase */}
+      <section className="space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-stone-200/80 pb-6">
+          <div>
+            <h2 className="font-editorial text-3xl font-bold tracking-tight text-stone-900">
+              Approved Projects &amp; Required Features
+            </h2>
+            <p className="text-sm text-stone-500 mt-1">
+              Admin-approved initiatives open for builders. Inspect repo details, feature bounties, and apply in selection rounds.
+            </p>
+          </div>
+          <Link
+            href="/projects"
+            className="text-xs font-mono text-indigo-900 hover:underline self-start sm:self-auto"
+          >
+            MANAGE / SUBMIT PROJECT &rarr;
+          </Link>
+        </div>
+
+        {projectsQuery.isLoading ? (
+          <div className="py-10 text-center text-sm text-stone-400">
+            Loading approved projects...
+          </div>
+        ) : publishedProjects.length === 0 ? (
+          <div className="rounded-3xl bg-white border border-stone-200/80 p-10 text-center space-y-3 shadow-editorial">
+            <p className="text-sm text-stone-500">
+              No approved projects published yet.
+            </p>
+            <Link
+              href="/projects"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-indigo-900 text-white text-xs font-medium"
+            >
+              <span>Create &amp; Approve a Project</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            {publishedProjects.map((project, idx) => {
+              const features = featureQueries[idx]?.data ?? [];
+              const openFeaturesCount = features.filter(
+                (f) => f.status === "open_for_applications"
+              ).length;
+
+              return (
+                <article
+                  key={project.id}
+                  className="rounded-3xl bg-white border border-stone-200/80 ring-1 ring-black/[0.03] p-7 shadow-editorial flex flex-col justify-between gap-6"
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <FolderGit2 className="w-4 h-4 text-indigo-800" />
+                          <h3 className="font-editorial text-2xl font-bold text-stone-900">
+                            {project.name}
+                          </h3>
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200/70">
+                            Published
+                          </span>
+                        </div>
+                        <div className="text-xs font-mono text-stone-400">
+                          Owner: {shortenAddress(project.creator_address || project.lead_address)} &middot;
+                          Bounty: {Number(project.min_bounty_eth)}–{Number(project.max_bounty_eth)} ETH
+                        </div>
+                      </div>
+                      {project.repo_url && (
+                        <a
+                          href={project.repo_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-stone-200 text-[11px] font-mono text-indigo-900 hover:bg-indigo-50 shrink-0"
+                        >
+                          <span>Repo</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+
+                    <p className="text-sm text-stone-600 leading-relaxed">
+                      {project.description}
+                    </p>
+
+                    {/* Required Features Preview */}
+                    <div className="pt-3 border-t border-stone-100 space-y-2.5">
+                      <div className="flex items-center justify-between text-xs font-mono text-stone-500">
+                        <span>REQUIRED FEATURES ({features.length})</span>
+                        <span>{openFeaturesCount} open</span>
+                      </div>
+
+                      {features.length === 0 ? (
+                        <div className="text-xs text-stone-400 py-2">
+                          No features listed yet.
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {features.slice(0, 3).map((feature) => (
+                            <div
+                              key={feature.id}
+                              className="p-3 rounded-2xl bg-[#f7f6f2] border border-stone-200/70 flex items-center justify-between gap-3"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-xs font-medium text-stone-900 truncate">
+                                  {feature.title}
+                                </div>
+                                <div className="text-[11px] font-mono text-stone-500 flex items-center gap-2 mt-0.5">
+                                  <span className="uppercase">{feature.difficulty}</span>
+                                  <span>&middot;</span>
+                                  <span>{feature.deadline_days}d</span>
+                                  <span>&middot;</span>
+                                  <span className="capitalize">
+                                    {feature.status.replace(/_/g, " ")}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="text-right shrink-0 font-mono text-[11px]">
+                                <div className="font-semibold text-indigo-950">
+                                  {Number(feature.bounty_amount)} ETH
+                                </div>
+                                <div className="text-emerald-800">
+                                  +{feature.auto_reputation} REP
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-stone-100 flex items-center justify-between">
+                    <span className="text-xs font-mono text-stone-400">
+                      {features.length > 3 ? `+${features.length - 3} more features` : "Selection Round Active"}
+                    </span>
+                    <Link
+                      href={`/projects/${project.id}`}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-indigo-900 hover:bg-indigo-800 text-white text-xs font-medium transition"
+                    >
+                      <span>Open Project &amp; Apply</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Interactive Protocol Timeline */}
@@ -356,10 +523,10 @@ export default function HomePage() {
         <div className="space-y-3">
           <div className="font-editorial text-3xl text-indigo-900/40">03</div>
           <h3 className="font-editorial text-xl font-bold text-stone-900">
-            48-Hour Challenge Window
+            Deadline Accountability
           </h3>
           <p className="text-sm text-stone-600 leading-relaxed">
-            Every approved contribution enters a stake-backed dispute period before soulbound reputation is finalized.
+            Selected builders commit to a fixed delivery window—on-time completion earns REP and ETH, while missed deadlines trigger automatic slashing.
           </p>
         </div>
       </section>

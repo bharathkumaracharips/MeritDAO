@@ -6,10 +6,11 @@ import { WagmiProvider, createConfig, http } from "wagmi";
 import { injected } from "wagmi/connectors";
 import { defineChain } from "viem";
 import { protocolConfig } from "@/lib/config";
+import { AuthProvider } from "@/components/AuthProvider";
 
 const activeChain = defineChain({
   id: protocolConfig.chainId,
-  name: `Chain ${protocolConfig.chainId}`,
+  name: `MeritDAO Local (${protocolConfig.chainId})`,
   nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
   rpcUrls: {
     default: { http: [protocolConfig.rpcUrl] },
@@ -40,7 +41,9 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <WagmiProvider config={wagmiConfig}>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>{children}</AuthProvider>
+      </QueryClientProvider>
     </WagmiProvider>
   );
 }
