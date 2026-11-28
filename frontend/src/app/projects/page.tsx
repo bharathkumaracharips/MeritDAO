@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAccount, useWriteContract } from "wagmi";
+import { keccak256, parseAbi, parseEther, toHex } from "viem";
 import {
   ArrowLeft,
   ArrowRight,
@@ -29,6 +31,10 @@ import {
 import { protocolConfig } from "@/lib/config";
 import { useProtocolRoles } from "@/lib/useRoles";
 import { useAuth } from "@/components/AuthProvider";
+
+const treasuryEscrowAbi = parseAbi([
+  "function fundFeatureBounty(bytes32 featureId) external payable",
+]);
 
 interface FeatureDraft {
   id: string;
@@ -317,6 +323,9 @@ export default function ProjectsPage() {
 
   const queryClient = useQueryClient();
   const { session, openAuthModal } = useAuth();
+  const { address: liveWalletAddress, isConnected: isWalletConnected } = useAccount();
+  const { writeContractAsync } = useWriteContract();
+  const treasuryAddress = protocolConfig.contracts.daoTreasury;
   const { address, isConnected, isAdmin } = useProtocolRoles();
 
   const projectsQuery = useQuery({
@@ -432,6 +441,14 @@ export default function ProjectsPage() {
       setFormError("Sign in with Google and link your wallet before submitting.");
       return;
     }
+    if (!isWalletConnected || !liveWalletAddress) {
+      setFormError("Connect MetaMask to deposit the feature bounty ETH into Treasury escrow.");
+      return;
+    }
+    if (!treasuryAddress) {
+      setFormError("DAOTreasury contract address is not configured.");
+      return;
+    }
     if (!validateProjectStep()) {
       setStep(0);
       return;
@@ -445,6 +462,27 @@ export default function ProjectsPage() {
 
     setIsSubmittingAll(true);
     try {
+      // Step 1: Deposit every feature's ETH bounty into DAOTreasury BEFORE creating the project
+      const fundedFeatures: Array<{
+        draft: FeatureDraft;
+        featureId: string;
+        txHash: string;
+      }> = [];
+
+      for (const feat of features) {
+        const featureId = crypto.randomUUID();
+        const featureKey = keccak256(toHex(featureId));
+        const txHash = await writeContractAsync({
+          address: treasuryAddress,
+          abi: treasuryEscrowAbi,
+          functionName: "fundFeatureBounty",
+          args: [featureKey],
+          value: parseEther(feat.bounty_amount.trim()),
+        });
+        fundedFeatures.push({ draft: feat, featureId, txHash });
+      }
+
+      // Step 2: Persist project & funded features in backend
       const slug = slugify(name);
       const created = await createProject({
         slug,
@@ -458,20 +496,23 @@ export default function ProjectsPage() {
         category_id: slug.toUpperCase(),
       });
 
-      for (const feat of features) {
+      for (const item of fundedFeatures) {
         await createProjectFeature(created.id, {
-          title: feat.title.trim(),
-          requirements: feat.requirements.trim(),
-          difficulty: feat.difficulty,
-          bounty_amount: feat.bounty_amount.trim(),
-          deadline_days: Number(feat.deadline_days) || 7,
-          escrow_funded: false,
+          id: item.featureId,
+          title: item.draft.title.trim(),
+          requirements: item.draft.requirements.trim(),
+          difficulty: item.draft.difficulty,
+          bounty_amount: item.draft.bounty_amount.trim(),
+          deadline_days: Number(item.draft.deadline_days) || 7,
+          escrow_funded: true,
+          escrow_tx_hash: item.txHash,
         });
       }
 
       queryClient.invalidateQueries({ queryKey: ["projects"] });
+      queryClient.invalidateQueries({ queryKey: ["project-features"] });
       setSubmitSuccess(
-        `Project "${created.name}" and ${features.length} feature(s) submitted for Admin approval.`
+        `Deposited ${totalBountyEth.toFixed(4)} ETH into Treasury & submitted "${created.name}" (${fundedFeatures.length} funded feature(s)) for Admin approval.`
       );
       setName("");
       setDescription("");
@@ -480,7 +521,9 @@ export default function ProjectsPage() {
       setStep(0);
       setShowWizard(false);
     } catch (err) {
-      setFormError((err as Error).message || "Failed to submit project.");
+      setFormError(
+        (err as Error).message || "Treasury deposit or project submission failed."
+      );
     } finally {
       setIsSubmittingAll(false);
     }
@@ -1110,8 +1153,8 @@ export default function ProjectsPage() {
                     >
                       <span>
                         {isSubmittingAll
-                          ? "Submitting Project & Features..."
-                          : "Submit & Request Approval"}
+                          ? "Depositing Bounty & Submitting..."
+                          : `Deposit ${totalBountyEth.toFixed(4)} ETH & Request Approval`}
                       </span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
