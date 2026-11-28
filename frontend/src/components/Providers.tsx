@@ -7,6 +7,7 @@ import { injected } from "wagmi/connectors";
 import { defineChain } from "viem";
 import { protocolConfig } from "@/lib/config";
 import { AuthProvider } from "@/components/AuthProvider";
+import { AuthModal } from "@/components/AuthModal";
 
 const activeChain = defineChain({
   id: protocolConfig.chainId,
@@ -42,7 +43,10 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <WagmiProvider config={wagmiConfig}>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          {children}
+          <AuthModal />
+        </AuthProvider>
       </QueryClientProvider>
     </WagmiProvider>
   );

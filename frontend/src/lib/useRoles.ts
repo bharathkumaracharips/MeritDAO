@@ -26,8 +26,10 @@ const reputationAbi = parseAbi([
 ]);
 
 export function useProtocolRoles() {
-  const { address, isConnected } = useAccount();
+  const { address: walletAddress, isConnected: walletConnected } = useAccount();
   const { session, isAuthenticated } = useAuth();
+  const address = walletAddress ?? (session?.address as `0x${string}` | undefined);
+  const isConnected = walletConnected || Boolean(session?.address);
   const {
     membershipRegistry,
     contributionVerifier,

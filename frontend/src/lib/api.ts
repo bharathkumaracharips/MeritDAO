@@ -155,6 +155,7 @@ export interface SocialSession {
   avatar_url: string | null;
   bound_wallet: string | null;
   role: string | null;
+  auth_session?: AuthSession | null;
 }
 
 export interface ProjectPull {
@@ -188,10 +189,17 @@ export function fetchHealth(): Promise<HealthResponse> {
   return apiRequest<HealthResponse>("/health");
 }
 
-export function socialLogin(provider: "github" | "google", handle: string): Promise<SocialSession> {
+export function socialLogin(
+  provider: "github" | "google",
+  handleOrCredential: string
+): Promise<SocialSession> {
   return apiRequest<SocialSession>("/api/auth/social", {
     method: "POST",
-    body: JSON.stringify({ provider, handle }),
+    body: JSON.stringify(
+      provider === "google"
+        ? { provider, credential: handleOrCredential }
+        : { provider, handle: handleOrCredential }
+    ),
   });
 }
 
@@ -447,6 +455,38 @@ export function linkGithubAccount(payload: {
   });
 }
 
+export interface ReputationLog {
+  id: string;
+  wallet_address: string;
+  amount_delta: string;
+  is_mint: boolean;
+  reason: string;
+  block_number: number;
+  transaction_hash: string;
+  created_at: string;
+}
+
+export interface WalletRecoveryLog {
+  id: string;
+  old_wallet: string;
+  new_wallet: string;
+  recovered_at: string;
+}
+
+export interface MemberFullProfile {
+  member: Member;
+  created_projects: Project[];
+  assigned_features: ProjectFeature[];
+  applications: FeatureApplication[];
+  contributions: Contribution[];
+  reputation_logs: ReputationLog[];
+  recovery_logs: WalletRecoveryLog[];
+}
+
 export function fetchMemberProfile(address: string): Promise<Member> {
   return apiRequest<Member>(`/api/members/${encodeURIComponent(address)}`);
+}
+
+export function fetchMemberFullProfile(address: string): Promise<MemberFullProfile> {
+  return apiRequest<MemberFullProfile>(`/api/members/${encodeURIComponent(address)}/full`);
 }
