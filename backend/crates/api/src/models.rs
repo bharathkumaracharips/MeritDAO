@@ -192,6 +192,59 @@ pub struct SelectBuilderPayload {
 #[derive(Deserialize)]
 pub struct SubmitFeaturePrPayload {
     pub pr_url: String,
+    pub pr_commit_sha: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct AdminVerifyFeaturePayload {
+    pub pr_commit_sha: Option<String>,
+    pub onchain_proof_tx: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct ChallengeFeaturePayload {
+    pub reason: String,
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+pub struct DisputeRecord {
+    pub id: Uuid,
+    pub onchain_dispute_id: String,
+    pub contribution_onchain_id: String,
+    pub feature_id: Option<Uuid>,
+    pub project_id: Option<Uuid>,
+    pub challenger: String,
+    pub opened_by_role: String,
+    pub builder_address: Option<String>,
+    pub owner_address: Option<String>,
+    pub reason: String,
+    pub counter_response: Option<String>,
+    pub stake_amount: String,
+    pub status: String,
+    pub resolution: Option<String>,
+    pub resolution_notes: Option<String>,
+    pub resolved_by: Option<String>,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+    pub resolved_at: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+#[derive(Deserialize)]
+pub struct CreateDisputePayload {
+    pub feature_id: Uuid,
+    pub reason: String,
+    pub onchain_dispute_id: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct RespondDisputePayload {
+    pub response: String,
+}
+
+#[derive(Deserialize)]
+pub struct ResolveDisputePayload {
+    pub resolution: String, // "builder_won" | "owner_won" | "revision_ordered"
+    pub notes: Option<String>,
+    pub settlement_tx_hash: Option<String>,
 }
 
 #[derive(Deserialize)]

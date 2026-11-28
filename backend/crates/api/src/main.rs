@@ -123,8 +123,32 @@ async fn main() -> anyhow::Result<()> {
             post(routes::features::submit_feature_pr),
         )
         .route(
+            "/api/features/:id/admin-verify",
+            post(routes::features::admin_verify_feature),
+        )
+        .route(
+            "/api/features/:id/challenge",
+            post(routes::features::challenge_feature),
+        )
+        .route(
+            "/api/features/:id/agree-release",
+            post(routes::features::agree_feature_release),
+        )
+        .route(
             "/api/features/:id/resolve",
             post(routes::features::resolve_feature),
+        )
+        .route(
+            "/api/disputes",
+            get(routes::disputes::get_disputes).post(routes::disputes::create_dispute),
+        )
+        .route(
+            "/api/disputes/:id/respond",
+            post(routes::disputes::respond_dispute),
+        )
+        .route(
+            "/api/disputes/:id/resolve",
+            post(routes::disputes::resolve_dispute),
         )
         .route(
             "/api/reputation/leaderboard",

@@ -8,7 +8,6 @@ const NAV_ITEMS = [
   { href: "/projects", label: "Projects" },
   { href: "/contributions", label: "Contributions" },
   { href: "/members", label: "Members" },
-  { href: "/governance", label: "Governance" },
   { href: "/disputes", label: "Disputes" },
   { href: "/treasury", label: "Treasury" },
 ];

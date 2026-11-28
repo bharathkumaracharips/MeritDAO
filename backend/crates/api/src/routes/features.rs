@@ -1,6 +1,6 @@
 use axum::{
     extract::{Path, State},
-    http::StatusCode,
+    http::{HeaderMap, StatusCode},
     Json,
 };
 use reputation_common::{FeatureApplication, Member, Project, ProjectFeature};
@@ -8,11 +8,12 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::models::{
-    ApplyFeaturePayload, CreateFeaturePayload, ResolveFeaturePayload, SelectBuilderPayload,
-    SubmitFeaturePrPayload,
+    AdminVerifyFeaturePayload, ApplyFeaturePayload, ChallengeFeaturePayload, CreateFeaturePayload,
+    ResolveFeaturePayload, SelectBuilderPayload, SubmitFeaturePrPayload,
 };
 use crate::state::{
-    internal_error, AppState, APPLICATION_COLUMNS, FEATURE_COLUMNS, MEMBER_COLUMNS, PROJECT_COLUMNS,
+    extract_bearer, internal_error, load_session, AppState, APPLICATION_COLUMNS, FEATURE_COLUMNS,
+    MEMBER_COLUMNS, PROJECT_COLUMNS,
 };
 
 fn calculate_difficulty_reputation(
@@ -205,10 +206,20 @@ pub async fn submit_feature_pr(
     Path(feature_id): Path<Uuid>,
     Json(payload): Json<SubmitFeaturePrPayload>,
 ) -> Result<Json<ProjectFeature>, StatusCode> {
+    let commit_sha = payload
+        .pr_commit_sha
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string());
+
     let query = format!(
         "UPDATE project_features
          SET status = 'submitted',
-             pr_url = $2
+             pr_url = $2,
+             pr_commit_sha = COALESCE($3, pr_commit_sha),
+             admin_pr_verified = false,
+             owner_challenge_reason = NULL
          WHERE id = $1
          RETURNING {FEATURE_COLUMNS}"
     );
@@ -216,10 +227,166 @@ pub async fn submit_feature_pr(
     let updated = sqlx::query_as::<_, ProjectFeature>(&query)
         .bind(feature_id)
         .bind(payload.pr_url.trim())
+        .bind(commit_sha)
         .fetch_optional(&state.db)
         .await
         .map_err(internal_error)?
         .ok_or(StatusCode::NOT_FOUND)?;
+
+    Ok(Json(updated))
+}
+
+pub async fn admin_verify_feature(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(feature_id): Path<Uuid>,
+    Json(payload): Json<AdminVerifyFeaturePayload>,
+) -> Result<Json<ProjectFeature>, StatusCode> {
+    let token = extract_bearer(&headers)?;
+    let session = load_session(&state, &token).await?;
+    if session.role != "admin" {
+        return Err(StatusCode::FORBIDDEN);
+    }
+
+    let commit_sha = payload
+        .pr_commit_sha
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string());
+    let proof_tx = payload
+        .onchain_proof_tx
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string());
+
+    let query = format!(
+        "UPDATE project_features
+         SET status = 'admin_verified',
+             admin_pr_verified = true,
+             admin_verified_by = $2,
+             admin_verified_at = NOW(),
+             pr_commit_sha = COALESCE($3, pr_commit_sha),
+             onchain_proof_tx = COALESCE($4, onchain_proof_tx),
+             cooldown_ends_at = NOW() + make_interval(hours => cooldown_hours),
+             owner_approved_release = false,
+             builder_approved_release = false
+         WHERE id = $1
+         RETURNING {FEATURE_COLUMNS}"
+    );
+
+    let updated = sqlx::query_as::<_, ProjectFeature>(&query)
+        .bind(feature_id)
+        .bind(session.address)
+        .bind(commit_sha)
+        .bind(proof_tx)
+        .fetch_optional(&state.db)
+        .await
+        .map_err(internal_error)?
+        .ok_or(StatusCode::NOT_FOUND)?;
+
+    Ok(Json(updated))
+}
+
+pub async fn challenge_feature(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(feature_id): Path<Uuid>,
+    Json(payload): Json<ChallengeFeaturePayload>,
+) -> Result<Json<ProjectFeature>, StatusCode> {
+    let token = extract_bearer(&headers)?;
+    let session = load_session(&state, &token).await?;
+    let reason = payload.reason.trim();
+    if reason.is_empty() {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let project_creator: Option<(String, String)> = sqlx::query_as(
+        "SELECT p.creator_address, p.lead_address
+         FROM project_features f
+         JOIN projects p ON p.id = f.project_id
+         WHERE f.id = $1",
+    )
+    .bind(feature_id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(internal_error)?;
+
+    let (creator, lead) = project_creator.ok_or(StatusCode::NOT_FOUND)?;
+    let caller = session.address.to_lowercase();
+    if session.role != "admin"
+        && caller != creator.to_lowercase()
+        && caller != lead.to_lowercase()
+    {
+        return Err(StatusCode::FORBIDDEN);
+    }
+
+    let query = format!(
+        "UPDATE project_features
+         SET status = 'challenged',
+             owner_challenge_reason = $2,
+             challenged_at = NOW()
+         WHERE id = $1
+         RETURNING {FEATURE_COLUMNS}"
+    );
+
+    let updated = sqlx::query_as::<_, ProjectFeature>(&query)
+        .bind(feature_id)
+        .bind(reason)
+        .fetch_one(&state.db)
+        .await
+        .map_err(internal_error)?;
+
+    Ok(Json(updated))
+}
+
+pub async fn agree_feature_release(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(feature_id): Path<Uuid>,
+) -> Result<Json<ProjectFeature>, StatusCode> {
+    let token = extract_bearer(&headers)?;
+    let session = load_session(&state, &token).await?;
+    let caller = session.address.to_lowercase();
+
+    let row: Option<(Option<String>, String, String)> = sqlx::query_as(
+        "SELECT f.assigned_address, p.creator_address, p.lead_address
+         FROM project_features f
+         JOIN projects p ON p.id = f.project_id
+         WHERE f.id = $1",
+    )
+    .bind(feature_id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(internal_error)?;
+
+    let (assigned, creator, lead) = row.ok_or(StatusCode::NOT_FOUND)?;
+    let is_owner = caller == creator.to_lowercase() || caller == lead.to_lowercase();
+    let is_builder = assigned
+        .as_deref()
+        .map(|a| a.to_lowercase() == caller)
+        .unwrap_or(false);
+
+    if !is_owner && !is_builder {
+        return Err(StatusCode::FORBIDDEN);
+    }
+
+    let query = format!(
+        "UPDATE project_features
+         SET owner_approved_release = owner_approved_release OR $2,
+             builder_approved_release = builder_approved_release OR $3
+         WHERE id = $1
+         RETURNING {FEATURE_COLUMNS}"
+    );
+
+    let updated = sqlx::query_as::<_, ProjectFeature>(&query)
+        .bind(feature_id)
+        .bind(is_owner)
+        .bind(is_builder)
+        .fetch_one(&state.db)
+        .await
+        .map_err(internal_error)?;
 
     Ok(Json(updated))
 }
@@ -245,6 +412,15 @@ pub async fn resolve_feature(
 
     match payload.action.as_str() {
         "complete" => {
+            // Enforce cooldown period unless BOTH parties agreed to instant release
+            let mutual_agreed = feature.owner_approved_release && feature.builder_approved_release;
+            if !mutual_agreed {
+                if let Some(ends_at) = feature.cooldown_ends_at {
+                    if chrono::Utc::now() < ends_at {
+                        return Err(StatusCode::CONFLICT);
+                    }
+                }
+            }
             sqlx::query(
                 "UPDATE members
                  SET raw_reputation = raw_reputation + $2::NUMERIC,

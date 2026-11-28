@@ -19,3 +19,27 @@ CREATE TABLE IF NOT EXISTS social_sessions (
     avatar_url TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE project_features
+    ADD COLUMN IF NOT EXISTS pr_commit_sha VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS admin_pr_verified BOOLEAN NOT NULL DEFAULT false,
+    ADD COLUMN IF NOT EXISTS admin_verified_by VARCHAR(42),
+    ADD COLUMN IF NOT EXISTS admin_verified_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS onchain_proof_tx VARCHAR(66),
+    ADD COLUMN IF NOT EXISTS owner_challenge_reason TEXT,
+    ADD COLUMN IF NOT EXISTS challenged_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS cooldown_hours INTEGER NOT NULL DEFAULT 48,
+    ADD COLUMN IF NOT EXISTS cooldown_ends_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS owner_approved_release BOOLEAN NOT NULL DEFAULT false,
+    ADD COLUMN IF NOT EXISTS builder_approved_release BOOLEAN NOT NULL DEFAULT false;
+
+ALTER TABLE disputes
+    ADD COLUMN IF NOT EXISTS feature_id UUID REFERENCES project_features(id) ON DELETE CASCADE,
+    ADD COLUMN IF NOT EXISTS project_id UUID REFERENCES projects(id) ON DELETE CASCADE,
+    ADD COLUMN IF NOT EXISTS opened_by_role VARCHAR(24) NOT NULL DEFAULT 'owner',
+    ADD COLUMN IF NOT EXISTS builder_address VARCHAR(42),
+    ADD COLUMN IF NOT EXISTS owner_address VARCHAR(42),
+    ADD COLUMN IF NOT EXISTS counter_response TEXT,
+    ADD COLUMN IF NOT EXISTS resolution VARCHAR(32),
+    ADD COLUMN IF NOT EXISTS resolution_notes TEXT,
+    ADD COLUMN IF NOT EXISTS resolved_by VARCHAR(42);

@@ -71,6 +71,17 @@ export interface ProjectFeature {
   assigned_at: string | null;
   due_at: string | null;
   pr_url: string | null;
+  pr_commit_sha: string | null;
+  admin_pr_verified: boolean;
+  admin_verified_by: string | null;
+  admin_verified_at: string | null;
+  onchain_proof_tx: string | null;
+  owner_challenge_reason: string | null;
+  challenged_at: string | null;
+  cooldown_hours: number;
+  cooldown_ends_at: string | null;
+  owner_approved_release: boolean;
+  builder_approved_release: boolean;
   escrow_funded: boolean;
   escrow_tx_hash: string | null;
   settlement_tx_hash: string | null;
@@ -361,10 +372,112 @@ export function selectFeatureBuilder(
   });
 }
 
-export function submitFeaturePr(featureId: string, prUrl: string): Promise<ProjectFeature> {
+export function submitFeaturePr(
+  featureId: string,
+  prUrl: string,
+  prCommitSha?: string
+): Promise<ProjectFeature> {
   return apiRequest<ProjectFeature>(`/api/features/${featureId}/submit`, {
     method: "POST",
-    body: JSON.stringify({ pr_url: prUrl }),
+    body: JSON.stringify({ pr_url: prUrl, pr_commit_sha: prCommitSha }),
+  });
+}
+
+export function adminVerifyFeature(
+  featureId: string,
+  payload: { pr_commit_sha?: string; onchain_proof_tx?: string },
+  token: string
+): Promise<ProjectFeature> {
+  return apiRequest<ProjectFeature>(`/api/features/${featureId}/admin-verify`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function challengeFeature(
+  featureId: string,
+  reason: string,
+  token: string
+): Promise<ProjectFeature> {
+  return apiRequest<ProjectFeature>(`/api/features/${featureId}/challenge`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export function agreeFeatureRelease(
+  featureId: string,
+  token: string
+): Promise<ProjectFeature> {
+  return apiRequest<ProjectFeature>(`/api/features/${featureId}/agree-release`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export interface DisputeRecord {
+  id: string;
+  onchain_dispute_id: string;
+  contribution_onchain_id: string;
+  feature_id: string | null;
+  project_id: string | null;
+  challenger: string;
+  opened_by_role: string;
+  builder_address: string | null;
+  owner_address: string | null;
+  reason: string;
+  counter_response: string | null;
+  stake_amount: string;
+  status: string;
+  resolution: string | null;
+  resolution_notes: string | null;
+  resolved_by: string | null;
+  created_at: string;
+  resolved_at: string | null;
+}
+
+export function fetchDisputes(): Promise<DisputeRecord[]> {
+  return apiRequest<DisputeRecord[]>("/api/disputes");
+}
+
+export function createDisputeRecord(
+  payload: { feature_id: string; reason: string; onchain_dispute_id?: string },
+  token: string
+): Promise<DisputeRecord> {
+  return apiRequest<DisputeRecord>("/api/disputes", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function respondToDispute(
+  disputeId: string,
+  response: string,
+  token: string
+): Promise<DisputeRecord> {
+  return apiRequest<DisputeRecord>(`/api/disputes/${disputeId}/respond`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ response }),
+  });
+}
+
+export function resolveDisputeRecord(
+  disputeId: string,
+  payload: {
+    resolution: "builder_won" | "owner_won" | "revision_ordered";
+    notes?: string;
+    settlement_tx_hash?: string;
+  },
+  token: string
+): Promise<DisputeRecord> {
+  return apiRequest<DisputeRecord>(`/api/disputes/${disputeId}/resolve`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
   });
 }
 

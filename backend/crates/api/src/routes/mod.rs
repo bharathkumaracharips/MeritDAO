@@ -1,5 +1,6 @@
 pub mod auth;
 pub mod contributions;
+pub mod disputes;
 pub mod features;
 pub mod governance;
 pub mod members;
