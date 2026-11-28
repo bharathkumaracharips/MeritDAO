@@ -1,0 +1,23 @@
+-- Add projects table and rejection_reason / project_id to contributions
+CREATE TABLE IF NOT EXISTS projects (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    slug VARCHAR(64) UNIQUE NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL,
+    repo_url TEXT NOT NULL DEFAULT '',
+    lead_address VARCHAR(42) NOT NULL DEFAULT '',
+    status VARCHAR(24) NOT NULL DEFAULT 'active',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE contributions ADD COLUMN IF NOT EXISTS project_id UUID REFERENCES projects(id) ON DELETE SET NULL;
+ALTER TABLE contributions ADD COLUMN IF NOT EXISTS rejection_reason TEXT;
+ALTER TABLE members ADD COLUMN IF NOT EXISTS role VARCHAR(24) NOT NULL DEFAULT 'member';
+ALTER TABLE projects
+    ADD COLUMN IF NOT EXISTS category_id VARCHAR(66) NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS base_reward NUMERIC(78, 0) NOT NULL DEFAULT 500,
+    ADD COLUMN IF NOT EXISTS max_reward_cap NUMERIC(78, 0) NOT NULL DEFAULT 3000,
+    ADD COLUMN IF NOT EXISTS min_quality_bps INT NOT NULL DEFAULT 5000,
+    ADD COLUMN IF NOT EXISTS max_quality_bps INT NOT NULL DEFAULT 20000,
+    ADD COLUMN IF NOT EXISTS min_impact_bps INT NOT NULL DEFAULT 5000,
+    ADD COLUMN IF NOT EXISTS max_impact_bps INT NOT NULL DEFAULT 30000;
