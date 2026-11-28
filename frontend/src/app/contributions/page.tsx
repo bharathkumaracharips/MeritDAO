@@ -33,7 +33,13 @@ import { useProtocolRoles } from "@/lib/useRoles";
 import { useAuth } from "@/components/AuthProvider";
 
 const treasuryEscrowAbi = parseAbi([
+  "function startFeatureCooldown(bytes32 featureId, address builder, uint64 cooldownSeconds) external",
+  "function agreeInstantRelease(bytes32 featureId) external",
   "function settleFeatureBounty(bytes32 featureId, address recipient) external",
+]);
+
+const projectProofTreeAbi = parseAbi([
+  "function verifyAndLockPRProof(bytes32 featureId, address builder, string commitSha, bytes32 prUrlHash) external",
 ]);
 
 const contributionRegistryAbi = parseAbi([
@@ -135,6 +141,7 @@ export default function ContributionsPage() {
 
   const treasuryAddress = protocolConfig.contracts.daoTreasury;
   const registryAddress = protocolConfig.contracts.contributionRegistry;
+  const proofTreeAddress = protocolConfig.contracts.projectProofTree;
 
   const projectsQuery = useQuery({
     queryKey: ["projects"],
@@ -194,7 +201,42 @@ export default function ContributionsPage() {
       const commitSha = (adminShas[feature.id] ?? feature.pr_commit_sha ?? "").trim();
       let proofTx: string | undefined;
 
-      if (registryAddress && isConnected) {
+      if (proofTreeAddress && isConnected && feature.assigned_address) {
+        try {
+          proofTx = await writeContractAsync({
+            address: proofTreeAddress,
+            abi: projectProofTreeAbi,
+            functionName: "verifyAndLockPRProof",
+            args: [
+              keccak256(toHex(feature.id)),
+              feature.assigned_address as `0x${string}`,
+              commitSha || "verified-pr",
+              keccak256(toHex(feature.pr_url || feature.id)),
+            ],
+          });
+        } catch {
+          // Continue if feature wasn't registered on-chain yet
+        }
+      }
+
+      if (treasuryAddress && isConnected && feature.escrow_funded && feature.assigned_address) {
+        try {
+          await writeContractAsync({
+            address: treasuryAddress,
+            abi: treasuryEscrowAbi,
+            functionName: "startFeatureCooldown",
+            args: [
+              keccak256(toHex(feature.id)),
+              feature.assigned_address as `0x${string}`,
+              BigInt((feature.cooldown_hours || 48) * 3600),
+            ],
+          });
+        } catch {
+          // Continue if escrow cooldown wasn't started on-chain
+        }
+      }
+
+      if (!proofTx && registryAddress && isConnected) {
         try {
           const catId = keccak256(toHex(feature.project?.slug || "FEATURE"));
           const evidenceHash = keccak256(

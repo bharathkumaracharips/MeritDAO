@@ -59,17 +59,19 @@ pub async fn create_project(
         .to_lowercase();
     let lead = payload.lead_address.unwrap_or_else(|| creator.clone());
 
+    let project_id = payload.id.unwrap_or_else(Uuid::new_v4);
     let query = format!(
         "INSERT INTO projects (
-            slug, name, description, repo_url, lead_address, creator_address, status,
-            min_bounty_eth, max_bounty_eth,
+            id, slug, name, description, repo_url, lead_address, creator_address, status,
+            min_bounty_eth, max_bounty_eth, proof_tree_root_hash, onchain_tree_tx,
             category_id, base_reward, max_reward_cap,
             min_quality_bps, max_quality_bps, min_impact_bps, max_impact_bps
          )
-         VALUES ($1, $2, $3, $4, $5, $6, 'pending_approval', $7::NUMERIC, $8::NUMERIC, $9, $10::NUMERIC, $11::NUMERIC, $12, $13, $14, $15)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending_approval', $8::NUMERIC, $9::NUMERIC, $10, $11, $12, $13::NUMERIC, $14::NUMERIC, $15, $16, $17, $18)
          RETURNING {PROJECT_COLUMNS}"
     );
     let created = sqlx::query_as::<_, Project>(&query)
+        .bind(project_id)
         .bind(payload.slug.trim())
         .bind(payload.name.trim())
         .bind(payload.description.trim())
@@ -78,6 +80,8 @@ pub async fn create_project(
         .bind(creator)
         .bind(min_bounty)
         .bind(max_bounty)
+        .bind(payload.proof_tree_root_hash)
+        .bind(payload.onchain_tree_tx)
         .bind(category_id.trim())
         .bind(base_reward)
         .bind(max_reward_cap)

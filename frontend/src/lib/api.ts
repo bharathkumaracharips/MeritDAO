@@ -42,6 +42,8 @@ export interface Project {
   rejection_reason: string | null;
   deletion_reason: string | null;
   deletion_requested_at: string | null;
+  proof_tree_root_hash: string | null;
+  onchain_tree_tx: string | null;
   category_id: string;
   base_reward: string;
   max_reward_cap: string;
@@ -286,6 +288,7 @@ export function fetchProjectById(id: string): Promise<Project> {
 }
 
 export function createProject(payload: {
+  id?: string;
   slug: string;
   name: string;
   description: string;
@@ -294,6 +297,7 @@ export function createProject(payload: {
   creator_address?: string;
   min_bounty_eth?: string;
   max_bounty_eth?: string;
+  onchain_tree_tx?: string;
   category_id?: string;
 }): Promise<Project> {
   return apiRequest<Project>("/api/projects", {

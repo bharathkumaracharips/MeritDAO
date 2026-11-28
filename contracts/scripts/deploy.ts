@@ -8,6 +8,7 @@ const ROLES = {
   DECAY_MANAGER_ROLE: keccak256(toHex("DECAY_MANAGER_ROLE")),
   DISPUTE_MANAGER_ROLE: keccak256(toHex("DISPUTE_MANAGER_ROLE")),
   REVIEWER_ROLE: keccak256(toHex("REVIEWER_ROLE")),
+  SETTLER_ROLE: keccak256(toHex("SETTLER_ROLE")),
 };
 
 async function main() {
@@ -73,9 +74,13 @@ async function main() {
     4n, // quorumPercentage (4%)
   ]);
 
-  const daoTreasury = await viem.deployContract("DAOTreasury", [governanceTimelock.address]);
+  const daoTreasury = await viem.deployContract("DAOTreasury", [admin]);
+  const projectProofTree = await viem.deployContract("ProjectProofTree", [admin]);
 
   // Wire protocol roles
+  await daoTreasury.write.setProofTree([projectProofTree.address]);
+  await daoTreasury.write.grantRole([ROLES.SETTLER_ROLE, disputeManager.address]);
+  await projectProofTree.write.grantRole([ROLES.SETTLER_ROLE, daoTreasury.address]);
   await reputationToken.write.grantRole([ROLES.ENGINE_ROLE, contributionVerifier.address]);
   await reputationToken.write.grantRole([ROLES.DECAY_MANAGER_ROLE, reputationDecayManager.address]);
   await reputationToken.write.grantRole([ROLES.DISPUTE_MANAGER_ROLE, disputeManager.address]);
@@ -119,6 +124,7 @@ async function main() {
     ReputationVotesAdapter: reputationVotesAdapter.address,
     ReputationGovernor: reputationGovernor.address,
     DAOTreasury: daoTreasury.address,
+    ProjectProofTree: projectProofTree.address,
   };
 
   const repoRoot = path.resolve(import.meta.dirname, "..", "..");
@@ -150,6 +156,8 @@ async function main() {
     `NEXT_PUBLIC_REPUTATION_GOVERNOR_ADDRESS=${contracts.ReputationGovernor}`,
     `NEXT_PUBLIC_DISPUTE_MANAGER_ADDRESS=${contracts.DisputeManager}`,
     `NEXT_PUBLIC_DAO_TREASURY_ADDRESS=${contracts.DAOTreasury}`,
+    `NEXT_PUBLIC_PROJECT_PROOF_TREE_ADDRESS=${projectProofTree.address}`,
+    `NEXT_PUBLIC_GOOGLE_CLIENT_ID=${process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "428280593243-a4gq2vn4ms9l54jh36o8qekveei6dpj7.apps.googleusercontent.com"}`,
     "",
   ].join("\n");
   fs.writeFileSync(path.join(repoRoot, "frontend", ".env.local"), frontendEnv);
@@ -164,6 +172,7 @@ async function main() {
     `REPUTATION_TOKEN_ADDRESS=${contracts.ReputationToken}`,
     `REPUTATION_GOVERNOR_ADDRESS=${contracts.ReputationGovernor}`,
     `ADMIN_WALLETS=${process.env.ADMIN_WALLETS || admin}`,
+    `GOOGLE_CLIENT_ID=${process.env.GOOGLE_CLIENT_ID || "428280593243-a4gq2vn4ms9l54jh36o8qekveei6dpj7.apps.googleusercontent.com"}`,
     `PORT=${process.env.PORT || "8080"}`,
     "",
   ].join("\n");

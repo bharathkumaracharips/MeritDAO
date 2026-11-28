@@ -24,5 +24,6 @@ export const protocolConfig = {
     reputationGovernor: parseAddress(process.env.NEXT_PUBLIC_REPUTATION_GOVERNOR_ADDRESS),
     disputeManager: parseAddress(process.env.NEXT_PUBLIC_DISPUTE_MANAGER_ADDRESS),
     daoTreasury: parseAddress(process.env.NEXT_PUBLIC_DAO_TREASURY_ADDRESS),
+    projectProofTree: parseAddress(process.env.NEXT_PUBLIC_PROJECT_PROOF_TREE_ADDRESS),
   },
 } as const;

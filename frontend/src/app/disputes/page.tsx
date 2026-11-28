@@ -33,8 +33,7 @@ const disputeManagerAbi = parseAbi([
 ]);
 
 const treasuryEscrowAbi = parseAbi([
-  "function settleFeatureBounty(bytes32 featureId, address recipient) external",
-  "function refundFeatureBounty(bytes32 featureId) external",
+  "function settleFeatureDispute(bytes32 featureId, address builder, uint8 ruling) external",
 ]);
 
 const DISPUTE_STATUS_LABELS = ["None", "Active", "Upheld", "Dismissed", "Expired"];
@@ -137,21 +136,21 @@ export default function DisputesPage() {
 
       if (feature?.escrow_funded && treasuryAddress && isConnected) {
         const featureKey = keccak256(toHex(feature.id));
-        if (resolution === "builder_won" && feature.assigned_address) {
-          settlementTx = await writeContractAsync({
-            address: treasuryAddress,
-            abi: treasuryEscrowAbi,
-            functionName: "settleFeatureBounty",
-            args: [featureKey, feature.assigned_address as `0x${string}`],
-          });
-        } else if (resolution === "owner_won") {
-          settlementTx = await writeContractAsync({
-            address: treasuryAddress,
-            abi: treasuryEscrowAbi,
-            functionName: "refundFeatureBounty",
-            args: [featureKey],
-          });
-        }
+        const rulingCode =
+          resolution === "builder_won"
+            ? 0
+            : resolution === "owner_won"
+              ? 1
+              : 3; // RevisionOrdered
+        const builderAddr =
+          (feature.assigned_address as `0x${string}` | null) ||
+          "0x0000000000000000000000000000000000000000";
+        settlementTx = await writeContractAsync({
+          address: treasuryAddress,
+          abi: treasuryEscrowAbi,
+          functionName: "settleFeatureDispute",
+          args: [featureKey, builderAddr, rulingCode],
+        });
       }
 
       return resolveDisputeRecord(

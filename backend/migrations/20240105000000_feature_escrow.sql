@@ -46,4 +46,6 @@ ALTER TABLE disputes
 
 ALTER TABLE projects
     ADD COLUMN IF NOT EXISTS deletion_reason TEXT,
-    ADD COLUMN IF NOT EXISTS deletion_requested_at TIMESTAMPTZ;
+    ADD COLUMN IF NOT EXISTS deletion_requested_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS proof_tree_root_hash VARCHAR(66),
+    ADD COLUMN IF NOT EXISTS onchain_tree_tx VARCHAR(66);

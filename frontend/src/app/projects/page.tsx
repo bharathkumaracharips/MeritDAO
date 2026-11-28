@@ -38,6 +38,11 @@ const treasuryEscrowAbi = parseAbi([
   "function fundFeatureBounty(bytes32 featureId) external payable",
 ]);
 
+const projectProofTreeAbi = parseAbi([
+  "function registerProjectRoot(bytes32 projectId, address owner, bytes32[] initialFeatureIds) external",
+  "function approveProjectRoot(bytes32 projectId) external",
+]);
+
 interface FeatureDraft {
   id: string;
   title: string;
@@ -419,6 +424,7 @@ export default function ProjectsPage() {
   const { address: liveWalletAddress, isConnected: isWalletConnected } = useAccount();
   const { writeContractAsync } = useWriteContract();
   const treasuryAddress = protocolConfig.contracts.daoTreasury;
+  const proofTreeAddress = protocolConfig.contracts.projectProofTree;
   const { address, isConnected, isAdmin } = useProtocolRoles();
 
   const projectsQuery = useQuery({
@@ -603,9 +609,26 @@ export default function ProjectsPage() {
         fundedFeatures.push({ draft: feat, featureId, txHash });
       }
 
-      // Step 2: Persist project & funded features in backend
+      // Step 2: Register Project Root & Feature Leaves on ProjectProofTree
+      const projectId = crypto.randomUUID();
+      let onchainTreeTx: string | undefined;
+      if (proofTreeAddress) {
+        onchainTreeTx = await writeContractAsync({
+          address: proofTreeAddress,
+          abi: projectProofTreeAbi,
+          functionName: "registerProjectRoot",
+          args: [
+            keccak256(toHex(projectId)),
+            liveWalletAddress,
+            fundedFeatures.map((f) => keccak256(toHex(f.featureId))),
+          ],
+        });
+      }
+
+      // Step 3: Persist project & funded features in backend
       const slug = slugify(name);
       const created = await createProject({
+        id: projectId,
         slug,
         name: name.trim(),
         description: description.trim(),
@@ -614,6 +637,7 @@ export default function ProjectsPage() {
         creator_address: address,
         min_bounty_eth: minBountyEth.trim() || "0.05",
         max_bounty_eth: maxBountyEth.trim() || "1.0",
+        onchain_tree_tx: onchainTreeTx,
         category_id: slug.toUpperCase(),
       });
 

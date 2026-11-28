@@ -138,6 +138,7 @@ pub struct Pagination {
 
 #[derive(Deserialize)]
 pub struct CreateProjectPayload {
+    pub id: Option<Uuid>,
     pub slug: String,
     pub name: String,
     pub description: String,
@@ -146,6 +147,8 @@ pub struct CreateProjectPayload {
     pub creator_address: Option<String>,
     pub min_bounty_eth: Option<String>,
     pub max_bounty_eth: Option<String>,
+    pub proof_tree_root_hash: Option<String>,
+    pub onchain_tree_tx: Option<String>,
     pub category_id: Option<String>,
     pub base_reward: Option<String>,
     pub max_reward_cap: Option<String>,

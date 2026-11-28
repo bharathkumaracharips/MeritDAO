@@ -1,181 +1,55 @@
 # MeritDAO
 
-> **A meritocratic, contribution-anchored DAO governance framework on EVM, powered by soulbound non-transferable reputation, Ethereum Attestation Service (EAS), and dynamic epoch decay.**
-
-[![Smart Contracts CI](https://github.com/bharathkumaracharips/MeritDAO/actions/workflows/contracts.yml/badge.svg)](.github/workflows/contracts.yml)
-[![Rust Backend CI](https://github.com/bharathkumaracharips/MeritDAO/actions/workflows/backend.yml/badge.svg)](.github/workflows/backend.yml)
-[![Frontend CI](https://github.com/bharathkumaracharips/MeritDAO/actions/workflows/frontend.yml/badge.svg)](.github/workflows/frontend.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+> **A meritocratic, reputation-backed bounty and delivery protocol on EVM—combining Google OAuth anti-sybil identity, pre-funded ETH escrows, an on-chain Project Proof Tree, and deterministic dispute & cancellation settlements.**
 
 ---
 
-## 1. Overview & Protocol Objectives
+## 1. Core Protocol Design
 
-Traditional DeFi and DAO governance (1 token = 1 vote) suffers from fundamental structural vulnerabilities:
-1. **Plutocratic Governance Capture**: Capital wealth dictates voting outcomes, disenfranchising active builders.
-2. **Flash-Loan Governance Attacks**: Uncollateralized borrowing allows malicious actors to borrow voting power and drain treasuries in a single transaction block.
-3. **Passive Hegemony & Stagnation**: Early token recipients retain perpetual governance dominance without sustained participation.
-
-**MeritDAO** replaces token-weighted voting with a contribution-anchored meritocracy:
-- **Soulbound Reputation (ERC-5192)**: Voting power cannot be bought, sold, transferred, or borrowed in flash loans.
-- **Verifiable Proof of Contribution**: Integrated with **Ethereum Attestation Service (EAS)** and IPFS to cryptographically verify work deliverables.
-- **Dynamic Lazy Decay**: Reputation deterministically decays across 30-day epochs ($2\%$ per epoch), ensuring voting power reflects continuous active contributions.
-- **Decentralized Dispute Resolution**: A 48-hour challenge window with slashing penalties protects the protocol from fraudulent submissions and reviewer collusion.
-- **Timelocked Treasury Execution**: All governance proposals spend a minimum of 48 hours in `GovernanceTimelock` before executing treasury disbursements.
+- **Google-First Anti-Sybil Identity**: First-time users must authenticate with Google Identity Services (`oauth2.googleapis.com/tokeninfo`) before binding a MetaMask wallet (`POST /api/auth/bind-wallet`), preventing slashed builders from spinning up fresh wallets. Returning users can sign in with either Google or MetaMask, and lost wallets can be recovered via Google re-verification.
+- **Pre-Funded Escrows (`DAOTreasury.sol`)**: Project owners must deposit ETH bounties into `DAOTreasury.fundFeatureBounty` *before* a project is created.
+- **On-Chain Tree of Proof (`ProjectProofTree.sol`)**: Every project anchors a cryptographic tree linking `projectId` → `owner` → `featureIds[]` → `worker` wallets → Admin-verified `commitSha`, `prUrlHash`, and `block.timestamp`, updating a cumulative `rootHash`.
+- **Admin PR Verification & 48h Cooldown**: Submitted PRs reach Admins first (never the owner directly) to lock commit history on-chain and start a 48h cooldown. Both parties can unlock instant payout via `agreeInstantRelease`.
+- **Anti-Rug Deletion Protection**: Direct `DELETE` is blocked (`409 Conflict`) while builders are active. Cancellation routes through Admin settlement (`autoSettleCancelledFeatures`: 100% payout for verified PRs, 25% kill-fee for active mid-work, 100% refund for unassigned features, and zero REP slash).
+- **Deterministic Disputes (`DisputeManager` + `DAOTreasury`)**: Arbitrators resolve escalated feature disputes atomically (`BuilderWon`, `OwnerWon`, `Split50_50`, `RevisionOrdered`).
 
 ---
 
-## 2. System Architecture
+## 2. Tech Stack
 
-```mermaid
-flowchart TD
-    subgraph Identity & Evidence Layer
-        EAS["Ethereum Attestation Service (EAS)"]
-        IPFS["IPFS Evidence Storage"]
-        IDP["Sybil-Resistance Provider (Gitcoin Passport / WorldID)"]
-    end
-
-    subgraph Core Protocol Contracts
-        MR["MembershipRegistry.sol"]
-        CR["ContributionRegistry.sol"]
-        CV["ContributionVerifier.sol"]
-        RT["ReputationToken.sol (ERC-5192 Soulbound)"]
-        RDM["ReputationDecayManager.sol"]
-        RD["ReputationDelegation.sol"]
-        RG["ReputationGovernor.sol"]
-        TL["GovernanceTimelock.sol"]
-        DM["DisputeManager.sol"]
-        TR["DAOTreasury.sol"]
-    end
-
-    subgraph Off-Chain & Indexing Stack
-        IDX["Rust Event Indexer"]
-        BE["Axum REST API"]
-        PG[(PostgreSQL)]
-    end
-
-    subgraph Client Layer
-        DAPP["Next.js + Wagmi / Viem dApp"]
-        SDK["TypeScript Protocol SDK"]
-    end
-
-    IDP --> MR
-    IPFS --> CR
-    EAS --> CV
-    MR --> CR
-    CR --> CV
-    CV --> RT
-    RDM -->|Decay Adjustment| RT
-    RT --> RD
-    RD -->|Voting Power Checkpoint| RG
-    RG -->|Queue / Execute| TL
-    TL -->|Disburse Funds| TR
-    DM -->|Slashing| RT
-
-    RT -.->|Events| IDX
-    CR -.->|Events| IDX
-    RG -.->|Events| IDX
-    IDX --> PG
-    PG --> BE
-    BE --> DAPP
-    SDK --> DAPP
-```
+- **Smart Contracts**: Solidity `0.8.24`, Hardhat v3, OpenZeppelin v5, Viem
+- **Backend API**: Rust (Axum, SQLx, Tokio, `ethers`, `reqwest`), PostgreSQL 16
+- **Frontend**: Next.js 16 (App Router, Turbopack), Wagmi v3, Viem, TanStack Query, Tailwind CSS, Google Identity Services
 
 ---
 
-## 3. Tech Stack
+## 3. Repository Structure
 
-- **Smart Contracts**: Solidity `^0.8.20`, OpenZeppelin v5 Contracts, Foundry
-- **Identity & Attestations**: Ethereum Attestation Service (EAS), Sybil Nullifiers
-- **Backend & Indexer**: Rust 2021, Axum, SQLx, Tokio, Ethers-rs
-- **Database**: PostgreSQL 16
-- **Decentralized Storage**: IPFS (Kubo)
-- **Frontend dApp**: Next.js 14 (App Router), TypeScript, Tailwind CSS, Wagmi, Viem
-- **Client SDK**: `@meritdao/sdk` (TypeScript)
-- **CI/CD**: GitHub Actions
+- `contracts/src/projects/ProjectProofTree.sol` — On-chain Project Root → Features → Workers → Verified PR Commit proofs
+- `contracts/src/treasury/DAOTreasury.sol` — Pre-funded feature escrows, 48h cooldowns, mutual instant release, auto-cancellation, and dispute settlements
+- `contracts/src/tokens/ReputationToken.sol` — ERC-5192 non-transferable Soulbound REP
+- `backend/crates/api/src/` — Modular Axum REST API (`main.rs`, `state.rs`, `models.rs`, `routes/auth.rs`, `projects.rs`, `features.rs`, `disputes.rs`, `members.rs`)
+- `frontend/src/app/` — Next.js pages (`/`, `/projects`, `/projects/[id]`, `/contributions`, `/disputes`, `/members`, `/treasury`, `/profile`, `/architecture`)
 
 ---
 
-## 4. Critical Protocol Invariants
+## 4. Local Development & Verification
 
-1. **Soulbound Non-Transferability**: No reputation balance can be transferred via `transfer`, `transferFrom`, or `approve`. Any transfer call reverts unconditionally with `SoulboundNonTransferable()`.
-2. **Conservation of Supply**: The aggregate of all individual reputation balances equals total supply ($\sum R_u = R_{\text{total}}$).
-3. **No Duplicate Rewards**: Evidence content hashes are indexed uniquely; identical evidence cannot receive rewards more than once.
-4. **Historical Snapshot Immutability**: Voting power at proposal snapshot block $B$ remains permanent and is immune to post-snapshot delegations or mints.
-5. **Acyclic Delegation**: Non-transitive delegation ensures no cyclic delegation loops and prevents indirect voting monopolies.
-6. **No Timelock Bypass**: Every state mutation on the DAO Treasury or protocol registry must spend at least 48 hours queued in `GovernanceTimelock`.
-
----
-
-## 5. Repository Layout
-
-```
-Reputation-Based_Governance/
-├── ROADMAP.md                 # Complete 31-phase progress tracking checklist
-├── README.md                  # Protocol documentation and technical guide
-├── docker-compose.yml         # Local stack (PostgreSQL + IPFS)
-├── contracts/                 # EVM Smart Contracts
-│   ├── foundry.toml           # Foundry build configuration
-│   ├── remappings.txt         # OpenZeppelin import remappings
-│   ├── src/
-│   │   ├── core/              # Membership, Contributions, Verifier, Token, Decay
-│   │   ├── governance/        # ReputationGovernor, Timelock, VotesAdapter
-│   │   ├── treasury/          # DAOTreasury
-│   │   ├── interfaces/        # Protocol contract interfaces
-│   │   └── libraries/         # FixedPointMath, Types, Errors, Events
-│   └── test/                  # Invariant and unit tests
-├── backend/                   # Rust Backend & Indexer
-│   ├── Cargo.toml             # Cargo workspace manifest
-│   ├── migrations/            # PostgreSQL database migrations
-│   └── crates/
-│       ├── api/               # Axum REST API
-│       ├── indexer/           # Reorg-safe event indexer
-│       ├── verifier/          # GitHub PR verification worker
-│       └── common/            # Shared models, errors, config
-├── frontend/                  # Next.js 14 Web3 dApp
-│   ├── src/app/               # App Router pages (Overview, Contributions, Governance)
-│   └── tailwind.config.js     # Tailwind styling
-├── sdk/                       # TypeScript Client SDK
-└── docs/                      # Technical specifications and threat models
-    ├── architecture/          # System design & architecture diagrams
-    └── specs/                 # Mathematical reputation scoring, decay & threat model
-```
-
----
-
-## 6. Smart Contract Compilation & Testing
-
-Compile all smart contracts using the Solidity compiler:
+### Smart Contracts
 ```bash
-solc --base-path . --include-path ./node_modules --optimize contracts/src/core/*.sol contracts/src/governance/*.sol contracts/src/treasury/*.sol
+npm --prefix contracts test
+npm --prefix contracts run node
+npm --prefix contracts run deploy:local
 ```
 
-Run test suite:
+### Rust Backend API
 ```bash
-solc --base-path . --include-path ./node_modules contracts/test/ReputationProtocol.t.sol
+cd backend && cargo build -p reputation-api
+cd backend && cargo run -p reputation-api
 ```
 
----
-
-## 7. Local Infrastructure Setup
-
-To spin up local PostgreSQL and IPFS instances:
+### Next.js Frontend
 ```bash
-docker-compose up -d
+npm --prefix frontend run build
+npm --prefix frontend run dev
 ```
-
-Start the Rust Axum API:
-```bash
-cargo run --manifest-path backend/Cargo.toml -p reputation-api
-```
-
-Start the Next.js frontend dApp:
-```bash
-cd frontend && npm install && npm run dev
-```
-
----
-
-## 8. License
-
-MIT License &copy; 2026 MeritDAO Contributors.

@@ -62,6 +62,8 @@ pub struct Project {
     pub rejection_reason: Option<String>,
     pub deletion_reason: Option<String>,
     pub deletion_requested_at: Option<DateTime<Utc>>,
+    pub proof_tree_root_hash: Option<String>,
+    pub onchain_tree_tx: Option<String>,
     pub category_id: String,
     pub base_reward: String,
     pub max_reward_cap: String,

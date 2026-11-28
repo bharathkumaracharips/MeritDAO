@@ -164,12 +164,17 @@ const CODEBASE_GROUPS: Array<{
   },
   {
     category: "Smart Contracts (Solidity · Hardhat · EVM)",
-    badge: "Solidity 0.8.20",
+    badge: "Solidity 0.8.24",
     items: [
+      {
+        name: "ProjectProofTree.sol",
+        path: "contracts/src/projects/ProjectProofTree.sol",
+        role: "On-chain tree of proof linking Project Root -> Owner -> Feature IDs -> Approved Workers -> Admin-verified PR commit SHAs & timestamps.",
+      },
       {
         name: "DAOTreasury.sol",
         path: "contracts/src/treasury/DAOTreasury.sol",
-        role: "Holds pre-funded feature bounty ETH in featureEscrows[keccak256(featureId)] with instant settle and owner refund.",
+        role: "Holds pre-funded feature bounty ETH with 48h cooldowns, mutual instant release, automated cancellation settlement, and atomic dispute rulings.",
       },
       {
         name: "ReputationToken.sol",
@@ -182,14 +187,14 @@ const CODEBASE_GROUPS: Array<{
         role: "Anchors on-chain contribution evidence hashes and proof transactions for verified PRs.",
       },
       {
-        name: "DisputeManager.sol",
+        name: "DisputeManager.sol & MembershipRegistry.sol",
         path: "contracts/src/disputes/DisputeManager.sol",
-        role: "On-chain dispute registry and arbitrator voting primitives.",
+        role: "On-chain dispute registry, active member status, and protocol roles (ADMIN, REVIEWER, ARBITRATOR).",
       },
       {
-        name: "MembershipRegistry.sol",
-        path: "contracts/src/membership/MembershipRegistry.sol",
-        role: "Stores active member status and protocol roles (ADMIN, REVIEWER, ARBITRATOR).",
+        name: "Hardhat Escrow & Proof Tree Tests",
+        path: "contracts/test/hardhat/ProjectProofTreeAndSettlement.test.ts",
+        role: "Automated Hardhat tests verifying ProjectProofTree, 48h cooldowns, mutual instant release, batch cancellation, and Split50_50 dispute rulings.",
       },
     ],
   },
@@ -224,8 +229,8 @@ const SCENARIOS: SequenceScenario[] = [
       {
         from: 0,
         to: 3,
-        label: "fundFeatureBounty(featureKey) + ETH",
-        note: "Owner deposits exact bounty ETH before project is created.",
+        label: "fundFeatureBounty() + registerProjectRoot()",
+        note: "Owner deposits ETH in DAOTreasury & anchors Project Root on ProjectProofTree.",
         tone: "indigo",
       },
       {
@@ -245,8 +250,8 @@ const SCENARIOS: SequenceScenario[] = [
       {
         from: 0,
         to: 2,
-        label: "POST /features/:id/select",
-        note: "Owner selects Builder; timeline countdown (due_at) starts.",
+        label: "POST /features/:id/select + assignWorker()",
+        note: "Owner selects Builder; links worker on ProjectProofTree & starts due_at.",
         tone: "emerald",
       },
       {
@@ -259,22 +264,22 @@ const SCENARIOS: SequenceScenario[] = [
       {
         from: 2,
         to: 3,
-        label: "Anchor proof + POST /admin-verify",
-        note: "Admin verifies PR authenticity, locks SHA & starts 48h cooldown.",
+        label: "verifyAndLockPRProof() + startFeatureCooldown()",
+        note: "Admin locks commit SHA & timestamp on ProjectProofTree; starts 48h cooldown.",
         tone: "emerald",
       },
       {
         from: 1,
-        to: 2,
-        label: "POST /agree-release (builder_approved=true)",
-        note: "Builder agrees to instant settlement.",
+        to: 3,
+        label: "agreeInstantRelease() + POST /agree-release",
+        note: "Builder agrees on-chain & off-chain to instant settlement.",
         tone: "indigo",
       },
       {
         from: 0,
         to: 3,
-        label: "agree-release + settleFeatureBounty() + Mint REP",
-        note: "Both agreed! Funds bypass 48h cooldown and settle instantly.",
+        label: "agreeInstantRelease() + settleFeatureBounty()",
+        note: "Both agreed! DAOTreasury bypasses 48h cooldown and settles ETH + REP.",
         tone: "emerald",
       },
     ],
@@ -311,14 +316,14 @@ const SCENARIOS: SequenceScenario[] = [
       {
         from: 2,
         to: 3,
-        label: "builder_won → settleFeatureBounty() + Mint REP",
-        note: "If Builder met spec, Arbitrator force-settles ETH & mints REP.",
+        label: "settleFeatureDispute(featureKey, builder, BuilderWon)",
+        note: "If Builder met spec, Arbitrator atomically settles ETH & marks Settled.",
         tone: "emerald",
       },
       {
         from: 2,
         to: 3,
-        label: "owner_won → refundFeatureBounty() + Slash REP",
+        label: "settleFeatureDispute(featureKey, builder, OwnerWon)",
         note: "If Builder failed delivery, ETH refunds to Owner & Builder is slashed.",
         tone: "rose",
       },
@@ -349,16 +354,9 @@ const SCENARIOS: SequenceScenario[] = [
       {
         from: 2,
         to: 3,
-        label: "cancel_compensate → settleFeatureBounty()",
-        note: "Completed/submitted work is paid 100% + REP minted (no slash).",
+        label: "autoSettleCancelledFeatures(featureIds[])",
+        note: "Rule A: Verified PR -> 100% Builder; Rule B: Mid-work -> 25% kill-fee; Rule C: Open -> 100% Owner.",
         tone: "emerald",
-      },
-      {
-        from: 2,
-        to: 3,
-        label: "cancel_refund → refundFeatureBounty()",
-        note: "Unfinished work refunds Owner without slashing Builder REP.",
-        tone: "indigo",
       },
       {
         from: 2,
