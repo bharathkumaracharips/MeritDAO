@@ -60,6 +60,8 @@ pub struct Project {
     pub max_bounty_eth: String,
     pub admin_reviewed_by: Option<String>,
     pub rejection_reason: Option<String>,
+    pub deletion_reason: Option<String>,
+    pub deletion_requested_at: Option<DateTime<Utc>>,
     pub category_id: String,
     pub base_reward: String,
     pub max_reward_cap: String,

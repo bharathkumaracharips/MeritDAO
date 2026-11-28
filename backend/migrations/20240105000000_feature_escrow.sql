@@ -43,3 +43,7 @@ ALTER TABLE disputes
     ADD COLUMN IF NOT EXISTS resolution VARCHAR(32),
     ADD COLUMN IF NOT EXISTS resolution_notes TEXT,
     ADD COLUMN IF NOT EXISTS resolved_by VARCHAR(42);
+
+ALTER TABLE projects
+    ADD COLUMN IF NOT EXISTS deletion_reason TEXT,
+    ADD COLUMN IF NOT EXISTS deletion_requested_at TIMESTAMPTZ;

@@ -26,6 +26,8 @@ import {
   fetchProjectFeatures,
   fetchProjects,
   moderateProject,
+  requestProjectDeletion,
+  resolveProjectDeletion,
   type Project,
 } from "@/lib/api";
 import { protocolConfig } from "@/lib/config";
@@ -110,6 +112,16 @@ function getStatusBadge(status: string): { label: string; className: string } {
         label: "Rejected",
         className: "bg-rose-50 text-rose-800 border-rose-200/70",
       };
+    case "deletion_requested":
+      return {
+        label: "Deletion Requested",
+        className: "bg-orange-50 text-orange-800 border-orange-200/80",
+      };
+    case "archived":
+      return {
+        label: "Archived",
+        className: "bg-stone-100 text-stone-500 border-stone-200",
+      };
     default:
       return {
         label: status,
@@ -156,18 +168,56 @@ function getFeatureStatusBadge(status: string): { label: string; className: stri
 function ProjectListCard({
   project,
   isAdmin,
+  currentAddress,
+  token,
   onDelete,
+  onChanged,
 }: {
   project: Project;
   isAdmin: boolean;
+  currentAddress?: string;
+  token?: string;
   onDelete: (id: string) => void;
+  onChanged: () => void;
 }) {
+  const [showCancelForm, setShowCancelForm] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cardError, setCardError] = useState<string | null>(null);
+  const [isRequestingCancel, setIsRequestingCancel] = useState(false);
+
   const badge = getStatusBadge(project.status);
   const featuresQuery = useQuery({
     queryKey: ["project-features", project.id],
     queryFn: () => fetchProjectFeatures(project.id),
   });
   const features = featuresQuery.data ?? [];
+  const hasActiveWork = features.some((f) =>
+    ["in_progress", "submitted", "admin_verified", "challenged", "disputed"].includes(
+      f.status
+    )
+  );
+  const isOwner = Boolean(
+    currentAddress &&
+      (project.creator_address.toLowerCase() === currentAddress.toLowerCase() ||
+        project.lead_address.toLowerCase() === currentAddress.toLowerCase())
+  );
+  const canManage = isAdmin || isOwner;
+
+  async function handleRequestDeletion() {
+    if (!token || !cancelReason.trim()) return;
+    setCardError(null);
+    setIsRequestingCancel(true);
+    try {
+      await requestProjectDeletion(project.id, cancelReason.trim(), token);
+      setShowCancelForm(false);
+      setCancelReason("");
+      onChanged();
+    } catch (err) {
+      setCardError((err as Error).message);
+    } finally {
+      setIsRequestingCancel(false);
+    }
+  }
 
   return (
     <div className="rounded-3xl bg-white border border-stone-200/80 p-7 shadow-editorial hover:-translate-y-0.5 hover:shadow-md transition space-y-5 flex flex-col justify-between">
@@ -190,19 +240,62 @@ function ProjectListCard({
             </div>
           </div>
 
-          {isAdmin && (
+          {canManage && project.status !== "deletion_requested" && project.status !== "archived" && (
             <button
               type="button"
-              title="Delete project"
-              onClick={() => onDelete(project.id)}
-              className="p-2 rounded-full border border-stone-200/80 bg-white hover:bg-rose-50 hover:text-rose-700 text-stone-500 transition shrink-0"
+              title={
+                hasActiveWork
+                  ? "Builders are active — request Admin-moderated deletion"
+                  : "Delete project"
+              }
+              onClick={() => {
+                if (hasActiveWork) {
+                  setShowCancelForm((v) => !v);
+                } else {
+                  onDelete(project.id);
+                }
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-stone-200/80 bg-white hover:bg-rose-50 hover:text-rose-700 text-stone-500 text-[11px] font-medium transition shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
+              <span>{hasActiveWork ? "Request Cancel" : "Delete"}</span>
             </button>
           )}
         </div>
 
         <p className="text-sm text-stone-600 leading-relaxed">{project.description}</p>
+
+        {project.deletion_reason && (
+          <div className="text-xs text-orange-900 bg-orange-50 border border-orange-200/80 rounded-xl px-3.5 py-2.5">
+            <strong>Deletion Requested:</strong> {project.deletion_reason} (Admin is settling active builders before closing)
+          </div>
+        )}
+
+        {showCancelForm && (
+          <div className="rounded-2xl bg-orange-50/70 border border-orange-200/80 p-3.5 space-y-2">
+            <div className="text-xs text-orange-950 font-medium">
+              Builders are active on this project. Direct deletion is locked — submit a cancellation request so Admin can settle builders fairly.
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Reason for requesting cancellation..."
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                className="flex-1 bg-white border border-orange-200 rounded-full px-3.5 py-1.5 text-xs"
+              />
+              <button
+                type="button"
+                disabled={isRequestingCancel || !cancelReason.trim()}
+                onClick={handleRequestDeletion}
+                className="px-4 py-1.5 rounded-full bg-orange-700 hover:bg-orange-800 disabled:opacity-50 text-white text-xs font-medium"
+              >
+                {isRequestingCancel ? "Sending..." : "Request"}
+              </button>
+            </div>
+            {cardError && <div className="text-xs text-rose-700">{cardError}</div>}
+          </div>
+        )}
 
         {project.rejection_reason && (
           <div className="text-xs text-rose-700 bg-rose-50 rounded-xl px-3 py-2">
@@ -351,9 +444,37 @@ export default function ProjectsPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: deleteProject,
+    mutationFn: (id: string) => deleteProject(id, session?.token || ""),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["projects"] });
+    },
+    onError: (err) => {
+      setFormError(
+        (err as Error).message.includes("(409)")
+          ? "Cannot delete while builders are active. Use Request Cancel instead."
+          : (err as Error).message
+      );
+    },
+  });
+
+  const resolveDeletionMutation = useMutation({
+    mutationFn: ({
+      id,
+      action,
+    }: {
+      id: string;
+      action: "approve_archive" | "reject_request";
+    }) => resolveProjectDeletion(id, action, session?.token || ""),
+    onSuccess: () => {
+      setFormError(null);
+      queryClient.invalidateQueries({ queryKey: ["projects"] });
+    },
+    onError: (err) => {
+      setFormError(
+        (err as Error).message.includes("(409)")
+          ? "Settle or refund all active features inside the project before archiving it."
+          : (err as Error).message
+      );
     },
   });
 
@@ -531,8 +652,10 @@ export default function ProjectsPage() {
 
   const allProjects = projectsQuery.data ?? [];
   const pendingProjects = allProjects.filter((p) => p.status === "pending_approval");
+  const deletionRequests = allProjects.filter((p) => p.status === "deletion_requested");
   const visibleProjects = allProjects.filter((p) => {
-    if (p.status === "published" || p.status === "active") return true;
+    if (p.status === "published" || p.status === "active" || p.status === "deletion_requested")
+      return true;
     if (isAdmin) return true;
     return address && p.creator_address.toLowerCase() === address.toLowerCase();
   });
@@ -679,6 +802,74 @@ export default function ProjectsPage() {
           <Check className="w-4 h-4 text-emerald-700 shrink-0" />
           <span>{submitSuccess}</span>
         </div>
+      )}
+
+      {/* Admin Deletion Requests Queue */}
+      {isAdmin && deletionRequests.length > 0 && (
+        <section className="rounded-3xl bg-orange-50/70 border border-orange-200/80 p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-editorial text-xl font-bold text-stone-900">
+              Admin Deletion Requests
+            </h2>
+            <span className="text-xs font-mono text-orange-800">
+              {deletionRequests.length} pending settlement
+            </span>
+          </div>
+          {formError && (
+            <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200/70 rounded-xl p-3">
+              {formError}
+            </div>
+          )}
+          <div className="space-y-3">
+            {deletionRequests.map((project) => (
+              <div
+                key={project.id}
+                className="rounded-2xl bg-white border border-orange-200/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="font-semibold text-sm text-stone-900">{project.name}</div>
+                  <div className="text-xs text-orange-900">
+                    Reason: {project.deletion_reason || "Requested by owner"}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Link
+                    href={`/projects/${project.id}`}
+                    className="px-3.5 py-1.5 rounded-full border border-indigo-200 bg-indigo-50 text-indigo-900 text-xs font-medium hover:bg-indigo-100"
+                  >
+                    Settle Features &rarr;
+                  </Link>
+                  <button
+                    type="button"
+                    disabled={resolveDeletionMutation.isPending}
+                    onClick={() =>
+                      resolveDeletionMutation.mutate({
+                        id: project.id,
+                        action: "approve_archive",
+                      })
+                    }
+                    className="px-3.5 py-1.5 rounded-full bg-stone-900 text-white text-xs font-medium hover:bg-rose-800"
+                  >
+                    Archive Project
+                  </button>
+                  <button
+                    type="button"
+                    disabled={resolveDeletionMutation.isPending}
+                    onClick={() =>
+                      resolveDeletionMutation.mutate({
+                        id: project.id,
+                        action: "reject_request",
+                      })
+                    }
+                    className="px-3.5 py-1.5 rounded-full border border-stone-200 bg-white text-stone-700 text-xs font-medium"
+                  >
+                    Keep Published
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* Centered Horizontal Multi-Step Project & Feature Wizard */}
@@ -1213,7 +1404,13 @@ export default function ProjectsPage() {
                 key={project.id}
                 project={project}
                 isAdmin={isAdmin}
+                currentAddress={address}
+                token={session?.token}
                 onDelete={(id) => deleteMutation.mutate(id)}
+                onChanged={() => {
+                  queryClient.invalidateQueries({ queryKey: ["projects"] });
+                  queryClient.invalidateQueries({ queryKey: ["project-features"] });
+                }}
               />
             ))}
           </div>

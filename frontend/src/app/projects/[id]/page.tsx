@@ -55,12 +55,14 @@ function formatEth(value: string): string {
 
 function FeatureCard({
   feature,
+  projectStatus,
   isOwner,
   isAdmin,
   myAddress,
   isConnected,
 }: {
   feature: ProjectFeature;
+  projectStatus: string;
   isOwner: boolean;
   isAdmin: boolean;
   myAddress?: string;
@@ -111,7 +113,7 @@ function FeatureCard({
       action,
       settlementTxHash,
     }: {
-      action: "complete" | "slash";
+      action: "complete" | "slash" | "cancel_compensate" | "cancel_refund";
       settlementTxHash?: string;
     }) => resolveFeature(feature.id, action, settlementTxHash),
     onSuccess: () => {
@@ -119,21 +121,26 @@ function FeatureCard({
     },
   });
 
-  async function handleSettleOrSlash(action: "complete" | "slash") {
+  async function handleSettleOrSlash(
+    action: "complete" | "slash" | "cancel_compensate" | "cancel_refund"
+  ) {
     setActionError(null);
     let txHash: string | undefined;
 
     if (feature.escrow_funded && treasuryAddress) {
       try {
         const featureKey = keccak256(toHex(feature.id));
-        if (action === "complete" && feature.assigned_address) {
+        if (
+          (action === "complete" || action === "cancel_compensate") &&
+          feature.assigned_address
+        ) {
           txHash = await writeContractAsync({
             address: treasuryAddress,
             abi: treasuryEscrowAbi,
             functionName: "settleFeatureBounty",
             args: [featureKey, feature.assigned_address as `0x${string}`],
           });
-        } else if (action === "slash") {
+        } else if (action === "slash" || action === "cancel_refund") {
           txHash = await writeContractAsync({
             address: treasuryAddress,
             abi: treasuryEscrowAbi,
@@ -321,6 +328,36 @@ function FeatureCard({
             </div>
           )}
 
+          {projectStatus === "deletion_requested" &&
+            isAdmin &&
+            ["in_progress", "submitted", "admin_verified", "challenged", "disputed"].includes(
+              feature.status
+            ) && (
+              <div className="rounded-2xl bg-orange-50 border border-orange-200/80 p-3.5 space-y-2.5">
+                <div className="text-xs font-semibold text-orange-950">
+                  Admin Cancellation Settlement (Builder REP is protected)
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={resolveMutation.isPending || isSettling}
+                    onClick={() => handleSettleOrSlash("cancel_compensate")}
+                    className="px-3.5 py-1.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-medium"
+                  >
+                    Pay Builder &amp; Mint REP (No Slash)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={resolveMutation.isPending || isSettling}
+                    onClick={() => handleSettleOrSlash("cancel_refund")}
+                    className="px-3.5 py-1.5 rounded-full border border-orange-300 bg-white hover:bg-orange-100 text-orange-900 text-xs font-medium"
+                  >
+                    Refund Owner (No Slash)
+                  </button>
+                </div>
+              </div>
+            )}
+
           {(isOwner || isAdmin) && (
             <div className="flex justify-end">
               <button
@@ -351,6 +388,36 @@ function FeatureCard({
               <ExternalLink className="w-3 h-3" />
             </a>
           )}
+          {projectStatus === "deletion_requested" &&
+            isAdmin &&
+            ["in_progress", "submitted", "admin_verified", "challenged", "disputed"].includes(
+              feature.status
+            ) && (
+              <div className="rounded-2xl bg-orange-50 border border-orange-200/80 p-3.5 space-y-2.5">
+                <div className="text-xs font-semibold text-orange-950">
+                  Admin Cancellation Settlement (Builder REP is protected)
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={resolveMutation.isPending || isSettling}
+                    onClick={() => handleSettleOrSlash("cancel_compensate")}
+                    className="px-3.5 py-1.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-medium"
+                  >
+                    Pay Builder &amp; Mint REP (No Slash)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={resolveMutation.isPending || isSettling}
+                    onClick={() => handleSettleOrSlash("cancel_refund")}
+                    className="px-3.5 py-1.5 rounded-full border border-orange-300 bg-white hover:bg-orange-100 text-orange-900 text-xs font-medium"
+                  >
+                    Refund Owner (No Slash)
+                  </button>
+                </div>
+              </div>
+            )}
+
           {(isOwner || isAdmin) && (
             <div className="flex flex-wrap gap-2">
               <button
@@ -530,6 +597,17 @@ export default function ProjectDetailPage() {
             </div>
           </div>
 
+          {project.status === "deletion_requested" && (
+            <div className="rounded-2xl bg-orange-50 border border-orange-200/80 p-5 space-y-1">
+              <div className="text-xs font-semibold uppercase tracking-wider text-orange-900">
+                Project Deletion Requested
+              </div>
+              <p className="text-sm text-orange-950">
+                {project.deletion_reason || "Owner requested cancellation."} Active builders must be settled or refunded by Admin (without slashing builder REP) before this project can be archived.
+              </p>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
             {/* Left: Features List */}
             <div className={`${isOwner || isAdmin ? "lg:col-span-7" : "lg:col-span-12"} space-y-6`}>
@@ -548,6 +626,7 @@ export default function ProjectDetailPage() {
                     <FeatureCard
                       key={f.id}
                       feature={f}
+                      projectStatus={project.status}
                       isOwner={isOwner}
                       isAdmin={isAdmin}
                       myAddress={address}
@@ -559,7 +638,7 @@ export default function ProjectDetailPage() {
             </div>
 
             {/* Right: Add Feature Card (strictly Project Owner / Admin only) */}
-            {(isOwner || isAdmin) && (
+          {(isOwner || isAdmin) && (
             <div className="lg:col-span-5 rounded-3xl bg-white border border-stone-200/80 ring-1 ring-black/[0.03] p-7 shadow-editorial space-y-5">
               <div>
                 <h2 className="font-editorial text-2xl font-bold text-stone-900">

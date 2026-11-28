@@ -492,6 +492,54 @@ pub async fn resolve_feature(
 
             Ok(Json(updated))
         }
+        "cancel_compensate" => {
+            sqlx::query(
+                "UPDATE members
+                 SET raw_reputation = raw_reputation + $2::NUMERIC,
+                     decayed_reputation = decayed_reputation + $2::NUMERIC,
+                     last_active_at = NOW()
+                 WHERE LOWER(wallet_address) = LOWER($1)",
+            )
+            .bind(&assigned)
+            .bind(&feature.auto_reputation)
+            .execute(&state.db)
+            .await
+            .map_err(internal_error)?;
+
+            sqlx::query(
+                "INSERT INTO reputation_logs (wallet_address, amount_delta, is_mint, reason, block_number, transaction_hash)
+                 VALUES ($1, $2::NUMERIC, true, $3, 0, $4)",
+            )
+            .bind(&assigned)
+            .bind(&feature.auto_reputation)
+            .bind(format!("Project cancelled — builder compensated: {}", feature.title))
+            .bind(format!("cancel-comp:{}", feature.id))
+            .execute(&state.db)
+            .await
+            .map_err(internal_error)?;
+
+            let updated = sqlx::query_as::<_, ProjectFeature>(&format!(
+                "UPDATE project_features SET status = 'completed', settlement_tx_hash = $2, completed_at = NOW() WHERE id = $1 RETURNING {FEATURE_COLUMNS}"
+            ))
+            .bind(feature_id)
+            .bind(payload.settlement_tx_hash)
+            .fetch_one(&state.db)
+            .await
+            .map_err(internal_error)?;
+
+            Ok(Json(updated))
+        }
+        "cancel_refund" => {
+            let updated = sqlx::query_as::<_, ProjectFeature>(&format!(
+                "UPDATE project_features SET status = 'cancelled', completed_at = NOW() WHERE id = $1 RETURNING {FEATURE_COLUMNS}"
+            ))
+            .bind(feature_id)
+            .fetch_one(&state.db)
+            .await
+            .map_err(internal_error)?;
+
+            Ok(Json(updated))
+        }
         _ => Err(StatusCode::BAD_REQUEST),
     }
 }

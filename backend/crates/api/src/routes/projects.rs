@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 use crate::models::{
     CreateProjectPayload, GithubPullApi, ModerateProjectPayload, ProjectPullResponse,
-    UpdateProjectStatusPayload,
+    RequestProjectDeletionPayload, ResolveProjectDeletionPayload, UpdateProjectStatusPayload,
 };
 use crate::state::{extract_bearer, internal_error, load_session, AppState, PROJECT_COLUMNS};
 
@@ -153,18 +153,172 @@ pub async fn update_project_status(
 
 pub async fn delete_project(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, StatusCode> {
-    let result = sqlx::query("DELETE FROM projects WHERE id = $1")
+    let token = extract_bearer(&headers)?;
+    let session = load_session(&state, &token).await?;
+    let caller = session.address.to_lowercase();
+
+    let project = sqlx::query_as::<_, Project>(&format!(
+        "SELECT {PROJECT_COLUMNS} FROM projects WHERE id = $1"
+    ))
+    .bind(id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(internal_error)?
+    .ok_or(StatusCode::NOT_FOUND)?;
+
+    let is_owner = caller == project.creator_address.to_lowercase()
+        || caller == project.lead_address.to_lowercase();
+    if session.role != "admin" && !is_owner {
+        return Err(StatusCode::FORBIDDEN);
+    }
+
+    let active_count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM project_features
+         WHERE project_id = $1
+         AND status IN ('in_progress', 'submitted', 'admin_verified', 'challenged', 'disputed')",
+    )
+    .bind(id)
+    .fetch_one(&state.db)
+    .await
+    .map_err(internal_error)?;
+
+    if active_count > 0 {
+        return Err(StatusCode::CONFLICT);
+    }
+
+    sqlx::query("DELETE FROM projects WHERE id = $1")
         .bind(id)
         .execute(&state.db)
         .await
         .map_err(internal_error)?;
 
-    if result.rows_affected() == 0 {
-        Err(StatusCode::NOT_FOUND)
-    } else {
-        Ok(StatusCode::NO_CONTENT)
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn request_project_deletion(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(id): Path<Uuid>,
+    Json(payload): Json<RequestProjectDeletionPayload>,
+) -> Result<Json<Project>, StatusCode> {
+    let token = extract_bearer(&headers)?;
+    let session = load_session(&state, &token).await?;
+    let caller = session.address.to_lowercase();
+
+    let reason = payload.reason.trim();
+    if reason.is_empty() {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let project = sqlx::query_as::<_, Project>(&format!(
+        "SELECT {PROJECT_COLUMNS} FROM projects WHERE id = $1"
+    ))
+    .bind(id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(internal_error)?
+    .ok_or(StatusCode::NOT_FOUND)?;
+
+    let is_owner = caller == project.creator_address.to_lowercase()
+        || caller == project.lead_address.to_lowercase();
+    if session.role != "admin" && !is_owner {
+        return Err(StatusCode::FORBIDDEN);
+    }
+
+    // Freeze any open features so no new builders apply while deletion is pending
+    sqlx::query(
+        "UPDATE project_features SET status = 'cancelled' WHERE project_id = $1 AND status = 'open_for_applications'",
+    )
+    .bind(id)
+    .execute(&state.db)
+    .await
+    .map_err(internal_error)?;
+
+    let updated = sqlx::query_as::<_, Project>(&format!(
+        "UPDATE projects
+         SET status = 'deletion_requested',
+             deletion_reason = $2,
+             deletion_requested_at = NOW()
+         WHERE id = $1
+         RETURNING {PROJECT_COLUMNS}"
+    ))
+    .bind(id)
+    .bind(reason)
+    .fetch_one(&state.db)
+    .await
+    .map_err(internal_error)?;
+
+    Ok(Json(updated))
+}
+
+pub async fn resolve_project_deletion(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(id): Path<Uuid>,
+    Json(payload): Json<ResolveProjectDeletionPayload>,
+) -> Result<Json<Project>, StatusCode> {
+    let token = extract_bearer(&headers)?;
+    let session = load_session(&state, &token).await?;
+    if session.role != "admin" {
+        return Err(StatusCode::FORBIDDEN);
+    }
+
+    match payload.action.as_str() {
+        "approve_archive" => {
+            let active_count: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM project_features
+                 WHERE project_id = $1
+                 AND status IN ('in_progress', 'submitted', 'admin_verified', 'challenged', 'disputed')",
+            )
+            .bind(id)
+            .fetch_one(&state.db)
+            .await
+            .map_err(internal_error)?;
+
+            if active_count > 0 {
+                return Err(StatusCode::CONFLICT);
+            }
+
+            let updated = sqlx::query_as::<_, Project>(&format!(
+                "UPDATE projects SET status = 'archived' WHERE id = $1 RETURNING {PROJECT_COLUMNS}"
+            ))
+            .bind(id)
+            .fetch_optional(&state.db)
+            .await
+            .map_err(internal_error)?
+            .ok_or(StatusCode::NOT_FOUND)?;
+
+            Ok(Json(updated))
+        }
+        "reject_request" => {
+            sqlx::query(
+                "UPDATE project_features SET status = 'open_for_applications' WHERE project_id = $1 AND status = 'cancelled' AND assigned_address IS NULL",
+            )
+            .bind(id)
+            .execute(&state.db)
+            .await
+            .map_err(internal_error)?;
+
+            let updated = sqlx::query_as::<_, Project>(&format!(
+                "UPDATE projects
+                 SET status = 'published',
+                     deletion_reason = NULL,
+                     deletion_requested_at = NULL
+                 WHERE id = $1
+                 RETURNING {PROJECT_COLUMNS}"
+            ))
+            .bind(id)
+            .fetch_optional(&state.db)
+            .await
+            .map_err(internal_error)?
+            .ok_or(StatusCode::NOT_FOUND)?;
+
+            Ok(Json(updated))
+        }
+        _ => Err(StatusCode::BAD_REQUEST),
     }
 }
 

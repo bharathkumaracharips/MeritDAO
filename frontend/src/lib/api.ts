@@ -40,6 +40,8 @@ export interface Project {
   max_bounty_eth: string;
   admin_reviewed_by: string | null;
   rejection_reason: string | null;
+  deletion_reason: string | null;
+  deletion_requested_at: string | null;
   category_id: string;
   base_reward: string;
   max_reward_cap: string;
@@ -319,9 +321,34 @@ export function updateProjectStatus(id: string, status: "active" | "archived" | 
   });
 }
 
-export function deleteProject(id: string): Promise<void> {
+export function deleteProject(id: string, token: string): Promise<void> {
   return apiRequest<void>(`/api/projects/${id}`, {
     method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export function requestProjectDeletion(
+  id: string,
+  reason: string,
+  token: string
+): Promise<Project> {
+  return apiRequest<Project>(`/api/projects/${id}/request-deletion`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export function resolveProjectDeletion(
+  id: string,
+  action: "approve_archive" | "reject_request",
+  token: string
+): Promise<Project> {
+  return apiRequest<Project>(`/api/projects/${id}/resolve-deletion`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ action }),
   });
 }
 
@@ -483,7 +510,7 @@ export function resolveDisputeRecord(
 
 export function resolveFeature(
   featureId: string,
-  action: "complete" | "slash",
+  action: "complete" | "slash" | "cancel_compensate" | "cancel_refund",
   settlement_tx_hash?: string
 ): Promise<ProjectFeature> {
   return apiRequest<ProjectFeature>(`/api/features/${featureId}/resolve`, {

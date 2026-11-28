@@ -167,6 +167,16 @@ pub struct UpdateProjectStatusPayload {
 }
 
 #[derive(Deserialize)]
+pub struct RequestProjectDeletionPayload {
+    pub reason: String,
+}
+
+#[derive(Deserialize)]
+pub struct ResolveProjectDeletionPayload {
+    pub action: String, // "approve_archive" | "reject_request"
+}
+
+#[derive(Deserialize)]
 pub struct CreateFeaturePayload {
     pub id: Option<Uuid>,
     pub title: String,

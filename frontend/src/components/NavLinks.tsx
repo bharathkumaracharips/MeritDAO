@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { href: "/members", label: "Members" },
   { href: "/disputes", label: "Disputes" },
   { href: "/treasury", label: "Treasury" },
+  { href: "/architecture", label: "Architecture" },
 ];
 
 export function NavLinks() {

@@ -98,6 +98,14 @@ async fn main() -> anyhow::Result<()> {
             patch(routes::projects::moderate_project),
         )
         .route(
+            "/api/projects/:id/request-deletion",
+            post(routes::projects::request_project_deletion),
+        )
+        .route(
+            "/api/projects/:id/resolve-deletion",
+            post(routes::projects::resolve_project_deletion),
+        )
+        .route(
             "/api/projects/:id/pulls",
             get(routes::projects::get_project_pulls),
         )
