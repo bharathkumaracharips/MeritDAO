@@ -122,7 +122,7 @@ async function main() {
   };
 
   const repoRoot = path.resolve(import.meta.dirname, "..", "..");
-  const rpcUrl = process.env.RPC_URL || "http://127.0.0.1:8545";
+  const rpcUrl = process.env.RPC_URL || "http://127.0.0.1:8547";
 
   // 1. Write root deployments.json
   const manifest = {
@@ -143,8 +143,12 @@ async function main() {
     `NEXT_PUBLIC_RPC_URL=${rpcUrl}`,
     `NEXT_PUBLIC_CHAIN_ID=${chainId}`,
     `NEXT_PUBLIC_CONTRIBUTION_REGISTRY_ADDRESS=${contracts.ContributionRegistry}`,
+    `NEXT_PUBLIC_CONTRIBUTION_VERIFIER_ADDRESS=${contracts.ContributionVerifier}`,
     `NEXT_PUBLIC_MEMBERSHIP_REGISTRY_ADDRESS=${contracts.MembershipRegistry}`,
     `NEXT_PUBLIC_REPUTATION_TOKEN_ADDRESS=${contracts.ReputationToken}`,
+    `NEXT_PUBLIC_REPUTATION_DELEGATION_ADDRESS=${contracts.ReputationDelegation}`,
+    `NEXT_PUBLIC_REPUTATION_GOVERNOR_ADDRESS=${contracts.ReputationGovernor}`,
+    `NEXT_PUBLIC_DISPUTE_MANAGER_ADDRESS=${contracts.DisputeManager}`,
     `NEXT_PUBLIC_DAO_TREASURY_ADDRESS=${contracts.DAOTreasury}`,
     "",
   ].join("\n");
@@ -159,6 +163,7 @@ async function main() {
     `CONTRIBUTION_REGISTRY_ADDRESS=${contracts.ContributionRegistry}`,
     `REPUTATION_TOKEN_ADDRESS=${contracts.ReputationToken}`,
     `REPUTATION_GOVERNOR_ADDRESS=${contracts.ReputationGovernor}`,
+    `ADMIN_WALLETS=${process.env.ADMIN_WALLETS || admin}`,
     `PORT=${process.env.PORT || "8080"}`,
     "",
   ].join("\n");
