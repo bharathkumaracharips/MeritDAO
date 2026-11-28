@@ -30,9 +30,9 @@ export function WalletButton() {
             : null;
 
     return (
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 shrink-0">
         {roleLabel && (
-          <span className="hidden md:inline-flex px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold bg-indigo-900 text-white">
+          <span className="hidden xl:inline-flex px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold bg-indigo-900 text-white">
             {roleLabel}
           </span>
         )}
@@ -40,16 +40,11 @@ export function WalletButton() {
         <Link
           href="/profile"
           title={session?.social_handle ? `${session.social_handle} (${address})` : address}
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50/80 hover:bg-indigo-100/90 border border-indigo-200/70 text-xs font-mono text-indigo-950 shadow-sm transition"
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50/80 hover:bg-indigo-100/90 border border-indigo-200/70 text-xs font-mono text-indigo-950 shadow-sm transition whitespace-nowrap"
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-          {session?.social_handle && (
-            <span className="hidden lg:inline font-sans font-medium text-stone-700 max-w-[140px] truncate">
-              {session.social_handle}
-            </span>
-          )}
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />
           <span>{shortenAddress(address)}</span>
-          <User className="w-3 h-3 text-indigo-700" />
+          <User className="w-3 h-3 text-indigo-700 shrink-0" />
         </Link>
 
         <button
@@ -59,7 +54,7 @@ export function WalletButton() {
             if (isConnected) disconnect();
           }}
           title="Sign out"
-          className="p-2 rounded-full border border-stone-200/80 bg-white text-stone-500 hover:text-stone-900 hover:border-stone-300 transition shadow-sm"
+          className="p-2 rounded-full border border-stone-200/80 bg-white text-stone-500 hover:text-stone-900 hover:border-stone-300 transition shadow-sm shrink-0"
         >
           <LogOut className="w-3.5 h-3.5" />
         </button>

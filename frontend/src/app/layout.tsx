@@ -33,13 +33,13 @@ export default function RootLayout({
                   </span>
                 </Link>
 
-                <div className="hidden sm:block">
+                <div className="hidden md:block min-w-0">
                   <NavLinks />
                 </div>
 
                 <WalletButton />
               </div>
-              <div className="sm:hidden px-4 pb-3 flex justify-center border-t border-stone-100 pt-2">
+              <div className="md:hidden px-4 pb-3 flex justify-center border-t border-stone-100 pt-2">
                 <NavLinks />
               </div>
             </header>

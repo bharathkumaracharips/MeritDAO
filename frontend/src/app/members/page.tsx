@@ -11,11 +11,8 @@ import { isAddress, parseAbi, zeroAddress } from "viem";
 import {
   ArrowRight,
   CheckCircle2,
-  KeyRound,
-  RefreshCw,
   Search,
   Shield,
-  UserCheck,
   Users,
 } from "lucide-react";
 import { fetchLeaderboard, updateMemberRole } from "@/lib/api";
@@ -46,9 +43,7 @@ function shortenAddress(address: string): string {
 
 export default function MembersPage() {
   const [search, setSearch] = useState("");
-  const [activeTab, setActiveTab] = useState<"social" | "delegate" | "admin">("social");
-  const [provider, setProvider] = useState<"github" | "google">("github");
-  const [socialHandle, setSocialHandle] = useState("");
+  const [activeTab, setActiveTab] = useState<"delegate" | "admin">("delegate");
   const [delegateeInput, setDelegateeInput] = useState("");
 
   // Admin RBAC state
@@ -58,15 +53,7 @@ export default function MembersPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
-  const {
-    session,
-    socialSession,
-    signInWithSocial,
-    bindCurrentWallet,
-    recoverWithCurrentWallet,
-    authError,
-    isSigningIn,
-  } = useAuth();
+  const { session } = useAuth();
   const { address, isConnected, isActiveMember, isAdmin } = useProtocolRoles();
 
   const membershipAddress = protocolConfig.contracts.membershipRegistry;
@@ -98,35 +85,6 @@ export default function MembersPage() {
     hash: txHash,
     query: { enabled: Boolean(txHash) },
   });
-
-  async function handleSocialSignIn(e: FormEvent) {
-    e.preventDefault();
-    setFormError(null);
-    if (!socialHandle.trim()) {
-      setFormError("Enter your GitHub username or Google email.");
-      return;
-    }
-    try {
-      await signInWithSocial(provider, socialHandle.trim());
-      setSocialHandle("");
-    } catch (err) {
-      setFormError((err as Error).message);
-    }
-  }
-
-  async function handleBindOrRecover(mode: "bind" | "recover") {
-    setFormError(null);
-    try {
-      if (mode === "bind") {
-        await bindCurrentWallet();
-      } else {
-        await recoverWithCurrentWallet();
-      }
-      queryClient.invalidateQueries({ queryKey: ["members-leaderboard"] });
-    } catch (err) {
-      setFormError((err as Error).message);
-    }
-  }
 
   function handleDelegate(e: FormEvent) {
     e.preventDefault();
@@ -225,8 +183,7 @@ export default function MembersPage() {
     const q = search.trim().toLowerCase();
     return (
       member.wallet_address.toLowerCase().includes(q) ||
-      (member.social_handle?.toLowerCase().includes(q) ?? false) ||
-      (member.github_username?.toLowerCase().includes(q) ?? false)
+      member.role.toLowerCase().includes(q)
     );
   });
 
@@ -238,10 +195,10 @@ export default function MembersPage() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-stone-200/80 pb-8">
         <div className="space-y-2">
           <h1 className="font-editorial text-4xl sm:text-5xl font-bold tracking-tight text-stone-900">
-            Members &amp; Social Identity
+            Members Directory
           </h1>
           <p className="text-base text-stone-600">
-            Anti-spam social login, wallet binding, lost-wallet recovery, and reputation leaderboard.
+            Verified contributors, soulbound reputation leaderboard, and voting delegation.
           </p>
         </div>
 
@@ -268,7 +225,7 @@ export default function MembersPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search wallet (0x...) or social handle..."
+              placeholder="Search wallet (0x...) or role..."
               className="w-full bg-white border border-stone-200/90 rounded-full pl-10 pr-4 py-2 text-xs font-mono text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-indigo-800 shadow-sm"
             />
           </div>
@@ -298,7 +255,6 @@ export default function MembersPage() {
                 const decayed = Number(member.decayed_reputation || "0");
                 const retentionPct =
                   raw > 0 ? Math.min(100, Math.round((decayed / raw) * 100)) : 0;
-                const displayHandle = member.social_handle || member.github_username;
                 const avatar = member.avatar_url || member.github_avatar_url;
 
                 return (
@@ -310,7 +266,7 @@ export default function MembersPage() {
                       {avatar ? (
                         <img
                           src={avatar}
-                          alt={displayHandle || member.wallet_address}
+                          alt={member.wallet_address}
                           className="w-9 h-9 rounded-full border border-stone-200 object-cover shrink-0"
                         />
                       ) : (
@@ -323,9 +279,9 @@ export default function MembersPage() {
                           <span className="text-sm font-mono font-medium text-stone-900 truncate">
                             {member.wallet_address}
                           </span>
-                          {displayHandle && (
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-stone-100 text-stone-700">
-                              {member.social_provider || "github"}: @{displayHandle}
+                          {member.social_provider && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200/70">
+                              Verified
                             </span>
                           )}
                         </div>
@@ -366,40 +322,25 @@ export default function MembersPage() {
           )}
         </div>
 
-        {/* Right: Social Login + Wallet Binding / Recovery + Delegate / Admin */}
+        {/* Right: Delegate / Admin */}
         <div className="lg:col-span-5 rounded-3xl bg-white border border-stone-200/80 ring-1 ring-black/[0.03] p-7 shadow-editorial space-y-6">
-          <div className="flex items-center gap-1 bg-[#f7f6f2] border border-stone-200/80 p-1 rounded-full">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("social");
-                setFormError(null);
-              }}
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-full text-xs font-medium transition ${
-                activeTab === "social"
-                  ? "bg-indigo-900 text-white shadow-sm"
-                  : "text-stone-600 hover:text-stone-900"
-              }`}
-            >
-              <UserCheck className="w-3.5 h-3.5" />
-              <span>Social &amp; Recovery</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("delegate");
-                setFormError(null);
-              }}
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-full text-xs font-medium transition ${
-                activeTab === "delegate"
-                  ? "bg-indigo-900 text-white shadow-sm"
-                  : "text-stone-600 hover:text-stone-900"
-              }`}
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span>Delegate</span>
-            </button>
-            {isAdmin && (
+          {isAdmin && (
+            <div className="flex items-center gap-1 bg-[#f7f6f2] border border-stone-200/80 p-1 rounded-full">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("delegate");
+                  setFormError(null);
+                }}
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-full text-xs font-medium transition ${
+                  activeTab === "delegate"
+                    ? "bg-indigo-900 text-white shadow-sm"
+                    : "text-stone-600 hover:text-stone-900"
+                }`}
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>Delegate</span>
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -415,103 +356,6 @@ export default function MembersPage() {
                 <Shield className="w-3.5 h-3.5" />
                 <span>Admin</span>
               </button>
-            )}
-          </div>
-
-          {activeTab === "social" && (
-            <div className="space-y-5">
-              <div>
-                <h2 className="font-editorial text-2xl font-bold text-stone-900">
-                  Social KYC &amp; Wallet Recovery
-                </h2>
-                <p className="text-xs text-stone-500 mt-1">
-                  Sign in with your social profile first so new wallets cannot spam. Lost your wallet? Sign in to your social profile and recover to a new wallet.
-                </p>
-              </div>
-
-              <form onSubmit={handleSocialSignIn} className="space-y-3 p-4 rounded-2xl bg-[#f7f6f2] border border-stone-200/80">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setProvider("github")}
-                    className={`px-3 py-1 rounded-full text-xs font-medium transition ${
-                      provider === "github"
-                        ? "bg-indigo-900 text-white"
-                        : "bg-white text-stone-600 border border-stone-200"
-                    }`}
-                  >
-                    GitHub
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setProvider("google")}
-                    className={`px-3 py-1 rounded-full text-xs font-medium transition ${
-                      provider === "google"
-                        ? "bg-indigo-900 text-white"
-                        : "bg-white text-stone-600 border border-stone-200"
-                    }`}
-                  >
-                    Google
-                  </button>
-                </div>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder={provider === "github" ? "GitHub username" : "Google email"}
-                    value={socialHandle}
-                    onChange={(e) => setSocialHandle(e.target.value)}
-                    className="flex-1 bg-white border border-stone-200/90 rounded-xl px-3 py-2 text-xs font-mono text-stone-900"
-                  />
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-xl bg-stone-900 hover:bg-indigo-900 text-white text-xs font-medium transition"
-                  >
-                    Verify Social
-                  </button>
-                </div>
-              </form>
-
-              {socialSession && (
-                <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/70 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-semibold text-indigo-950">
-                      {socialSession.social_provider.toUpperCase()}: @{socialSession.social_handle}
-                    </span>
-                    {socialSession.bound_wallet && (
-                      <span className="text-[11px] font-mono text-stone-600">
-                        Bound: {shortenAddress(socialSession.bound_wallet)}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      disabled={isSigningIn || !isConnected}
-                      onClick={() => handleBindOrRecover("bind")}
-                      className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-full bg-indigo-900 hover:bg-indigo-800 disabled:opacity-50 text-white text-xs font-medium transition"
-                    >
-                      <KeyRound className="w-3.5 h-3.5" />
-                      <span>Bind Current Wallet</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isSigningIn || !isConnected}
-                      onClick={() => handleBindOrRecover("recover")}
-                      className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-full border border-indigo-900/25 bg-white hover:bg-indigo-50 disabled:opacity-50 text-indigo-950 text-xs font-medium transition"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span>Recover to New Wallet</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {(formError || authError) && (
-                <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200/70 rounded-xl p-3">
-                  {formError || authError}
-                </div>
-              )}
             </div>
           )}
 
